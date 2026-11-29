@@ -3,7 +3,7 @@
 .p-web .w-in{gap:44px;align-items:center}
 .p-web .w-hero h1{font-size:clamp(42px,5.2vw,68px)}
 .hero-demo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:28px}
-.hero-demo-actions .btn{min-height:54px;padding:14px 24px;gap:18px}
+.hero-demo-actions .btn{min-height:54px;padding:14px 24px}
 .hero-demo-secondary{font-size:14px;font-weight:800;color:var(--deep);text-decoration:none}
 .hero-demo-secondary:hover{text-decoration:underline}
 .hero-demo-note{margin-top:15px;font-size:12px;line-height:1.8;color:var(--muted)}
@@ -11,9 +11,8 @@
 .hero-demo-card:hover{transform:translateY(-4px);box-shadow:0 30px 75px -25px #173b6a50}
 .hero-demo-card:focus-visible{outline:3px solid #1288f8;outline-offset:5px}
 .hero-demo-top{padding:22px 26px 24px;border-bottom:1px solid #e6edf5}
-.hero-demo-top h2{margin:0 0 10px;font-size:clamp(34px,3.6vw,48px);font-weight:900;line-height:1.25;letter-spacing:-.055em;color:#071c49}
+.hero-demo-top h2{margin:0;font-size:clamp(34px,3.6vw,48px);font-weight:900;line-height:1.25;letter-spacing:-.055em;color:#071c49}
 .hero-demo-top h2 em{font-style:normal;color:#1288f8}
-.hero-demo-top p{margin:0;color:#64758a;font-size:12px;line-height:1.7}
 .hero-demo-visual{position:relative;background:#edf4fa;overflow:hidden;aspect-ratio:4/3}
 .hero-demo-visual img{width:100%;height:100%;object-fit:cover;display:block}
 .hero-demo-chip{position:absolute;left:18px;top:16px;padding:7px 11px;border-radius:30px;background:#fffffff0;box-shadow:0 3px 15px #071c4910;font-size:11px;font-weight:800}
@@ -21,7 +20,6 @@
 .hero-demo-bottom div>span{font-size:11px;color:#64809d;font-weight:700}
 .hero-demo-bottom strong{display:block;font-size:26px;font-weight:900;letter-spacing:-.05em;margin-top:4px}
 .hero-demo-bottom p{font-size:12px;color:#64758a;margin:6px 0 0}
-.hero-demo-arrow{display:grid;place-items:center;width:48px;height:48px;flex-shrink:0;background:#1288f8;color:#fff;border-radius:50%;font-size:25px}
 .hero-demo-caption{display:block;padding:0 24px 20px;color:#7b899c;font-size:10px}
 .website-preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
 .website-preview-grid .try{margin-top:0}
@@ -32,8 +30,6 @@
 .hero-demo-benefits li{display:flex;align-items:baseline;gap:10px;font-size:14px;color:#486078;line-height:1.6}
 .hero-demo-benefits li>span{color:#1288f8;font-size:15px}.hero-demo-benefits p{margin:0}.hero-demo-benefits b{color:#071c49;font-weight:900}
 .hero-demo-custom{margin:0;color:#74849a;font-size:11px;line-height:1.7}
-.hero-demo-enter{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #e6edf5;padding-top:15px;margin-top:17px;font-size:14px;font-weight:900}
-.hero-demo-enter .hero-demo-arrow{width:35px;height:35px;font-size:21px}
 @media(max-width:480px){.hero-demo-story{padding:20px}.hero-demo-benefits li{font-size:13px}.hero-demo-custom{font-size:10px}}
 .sample-connect{display:flex;align-items:center;justify-content:space-between;gap:30px;padding-bottom:45px;margin-bottom:40px;border-bottom:1px solid var(--line)}
 .sample-connect h2{font-size:clamp(25px,3.2vw,38px);line-height:1.3;letter-spacing:-.05em;margin:8px 0 14px}
