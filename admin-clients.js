@@ -252,14 +252,16 @@ function renderClients(){
       if (branch !== '*' && (!c || String(c.branch_code || '') !== branch)) return false;
       if (prodF !== 'all' && pkey(l) !== prodF) return false;
       const st = licenseState(l);
-      if (filt === 'all') return true;
+      // 2026-11-29 완수님: '전체'에는 중지를 안 보인다('중지' 칩에서만). 이름·번호로 찾을 때는 중지도 나온다.
+      if (filt === 'all') return st !== 'off' || !!q;
       if (filt === 'trialing') return l.license_type === 'trial' && l.is_active && ['trial','soon'].includes(st);
       if (filt === 'soon') return st === 'soon' && l.license_type !== 'trial';
       return st === filt;
     });
     rows = sortRows(rows, how || 'expire');
     head.innerHTML = '<tr><th>도장</th><th>제품</th><th class="nl-hide-m">키</th><th class="nl-hide-m">종류</th><th>만료</th><th class="nl-hide-m">최근 인증</th><th class="nl-hide-m">기기</th><th>상태</th></tr>';
-    line.innerHTML = `<span>라이선스 ${rows.length}개 · 이 보기에서는 한 줄이 라이선스 하나라서 왼쪽 띠 = 라이선스 상태</span>`;
+    const offHid = filt === 'all' && !q ? (LICENSES || []).filter(l => licenseState(l) === 'off').length : 0;
+    line.innerHTML = `<span>라이선스 ${rows.length}개${offHid ? ` · 중지 ${offHid}개는 '중지'에서 보기` : ''} · 이 보기에서는 한 줄이 라이선스 하나라서 왼쪽 띠 = 라이선스 상태</span>`;
     tb.innerHTML = rows.map(l => {
       const st = licenseState(l), c = customerOfLicense(l), k = pkey(l);
       const args = c ? ['openClient', [c.id, 'lic']] : ['openLicense', [l.id]];

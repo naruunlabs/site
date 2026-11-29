@@ -1608,7 +1608,7 @@ function licenseStateText(d, state) {
 function updateStats() {
   const list  = licensesForCurrentProduct();
   const count = st => list.filter(d => licenseState(d) === st).length;
-  document.getElementById('statTotal').textContent    = list.length;
+  document.getElementById('statTotal').textContent    = list.length - count('off');   
   document.getElementById('statLive').textContent     = count('live');
   document.getElementById('statTrial').textContent    = count('trial');
   document.getElementById('statExpiring').textContent = count('soon');
@@ -1777,7 +1777,8 @@ function renderTable() {
     const qHit = !q || hay.includes(q)
       || (qd && String(d.phone||'').replace(/[^0-9]/g,'').includes(qd));
     const statusMatch = filter === 'cold' ? isColdLicense(d)
-                      : LIC_STATES.includes(filter) ? (licenseState(d) === filter) : true;
+                      : LIC_STATES.includes(filter) ? (licenseState(d) === filter)
+                      : (licenseState(d) !== 'off' || !!q);   
     return qHit && statusMatch;
   });
   rows = sortRows(rows, document.getElementById('sortSelect').value);
