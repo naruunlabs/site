@@ -597,7 +597,7 @@ body.group-running #groupLesson{display:block}
 <script id="psm-core">
 
 var PSM = (function(){
-  var VERSION = '1.3.4';   
+  var VERSION = '1.3.5';   
 
   var DEFAULT_CFG = {
     SMOOTH: 0.5,        
@@ -2151,7 +2151,7 @@ if(typeof module!=='undefined' && module.exports) module.exports=PSM;
     SPEEDUP_FROM:6,
     COUNT:10,
 
-    SHAPE_TOL:38,
+    SHAPE_TOL:38,   
     MUSIC:{100:['100bpm_Kitchen_Counter_Bounce.mp3','100bpm_Two_Feet_Landing.mp3'],
            120:['120bpm_Boundless_Steps.mp3','120bpm_jump-iron-pace.mp3','120bpm_jump-final-rep.mp3'],
            140:['140bpm_Rising_Motion.mp3','140bpm_Unbroken_Pace.mp3']},   
@@ -2189,7 +2189,8 @@ if(typeof module!=='undefined' && module.exports) module.exports=PSM;
       {name:'옆 런지 (오른쪽 무릎)',  arms:WA.T, legs:[[-.83,.65,-1.49,1.3],WL.LUNGE[1]]}
     ]},
     basic:{label:'기본동작', cycle:10, gap:2, judgeMs:600, ratio:0.5, speedup:true, moves:WALL.MOVES},
-    hard:{label:'고난도', cycle:10, gap:2, judgeMs:600, ratio:0.5, speedup:true, moves:[
+
+    hard:{label:'고난도', cycle:10, gap:2, judgeMs:600, ratio:0.5, tol:34, speedup:true, moves:[
       {name:'옆차기 (왼쪽)',       arms:WA.GUARD, legs:[[-.85,-.1,-1.6,-.26],WL.STAND[1]], check:['legs']},
       {name:'옆차기 (오른쪽)',      arms:WA.GUARD, legs:[WL.STAND[0],[.85,-.1,1.6,-.26]], check:['legs']},
       {name:'주춤서기 얼굴막기 (왼팔)',  arms:[[-.88,-1.55,.34,-1.9],[.78,-.34,.44,-.02]], legs:WL.HORSE},
@@ -2295,7 +2296,7 @@ if(typeof module!=='undefined' && module.exports) module.exports=PSM;
     if(!W || !W.log || !W.log.length) return;
     var rec={id:'psw-'+Date.now().toString(36), app:'psm-wall', ver:PSM.VERSION, created:W.startedAt, kind:W.kindKey, speed:pref.wallSpeed||'normal',
       bpm:W.bpm, approach:W.approach, music:!!W.src, cam:pref.cam, model:loadedModel||modelNow(), W:srcW, H:srcH, ua:navigator.userAgent,
-      tol:WALL.SHAPE_TOL, judgeMs:W.kind.judgeMs, ratio:W.kind.ratio, recMs:WALL_REC_MS, pass:W.P[0].pass, total:W.total, best:W.P[0].best, walls:W.log,
+      tol:(W.kind.tol||WALL.SHAPE_TOL), judgeMs:W.kind.judgeMs, ratio:W.kind.ratio, recMs:WALL_REC_MS, pass:W.P[0].pass, total:W.total, best:W.P[0].best, walls:W.log,
       players:W.np, pass2:W.np===2?W.P.map(function(q){ return q.pass; }):null};   
     if(TEST){ window.__wallRec=rec; return; }   
     if(!authKey) return;
@@ -2367,7 +2368,8 @@ if(typeof module!=='undefined' && module.exports) module.exports=PSM;
     }
     var r=function(x){ return x==null ? null : Math.round(x); };
     if(ds.some(function(x){ return x==null; })) return {ok:null, ds:ds.map(r)};
-    return {ok:ds.every(function(x){ return x<=WALL.SHAPE_TOL; }), ds:ds.map(r)};
+    var tol=(wall.kind && wall.kind.tol) || WALL.SHAPE_TOL;
+    return {ok:ds.every(function(x){ return x<=tol; }), ds:ds.map(r)};
   }
   function wallInfoPaint(){
     var W=wall;
