@@ -65,10 +65,17 @@ button,input,select{font:inherit}
 .prod{position:relative;border:2px solid var(--line);border-radius:14px;padding:9px 8px;text-align:center;cursor:pointer;background:#fff;user-select:none}
 .prod input{position:absolute;opacity:0;pointer-events:none}
 .prod:focus-within{box-shadow:0 0 0 3px rgba(7,87,216,.15)}
-.prod .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-bottom:4px}
+
+.prod .box{width:18px;height:18px;border:1.5px solid var(--pc);border-radius:4px;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;background:#fff;color:#fff;font-size:12px;font-weight:800;line-height:1;transition:background .15s}
+.prod.on .box{background:var(--pc);border-color:var(--pc)}
+.prod.on .box::before{content:'✓'}
+
+.prods{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:360px){.prod{padding:9px 3px}.prod b{font-size:12.5px;letter-spacing:-.05em}.lbl{letter-spacing:-.03em}.two .lbl{font-size:13px;white-space:nowrap}}
+
+.two>div{display:flex;flex-direction:column;justify-content:flex-end}
 .prod b{display:block;font-size:14.5px;color:var(--ink);white-space:nowrap;letter-spacing:-.02em}
 .prod.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 7%,#fff)}
-.prod.on::after{content:'✓';position:absolute;top:6px;right:9px;font-size:13px;font-weight:800;color:var(--pc)}
 .in{width:100%;height:44px;border:1px solid #D0D9E6;border-radius:12px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff}
 .in:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(7,87,216,.15)}
 .in[readonly]{background:var(--soft);color:var(--muted)}
@@ -79,6 +86,14 @@ button,input,select{font:inherit}
 .btn-sub:disabled{background:#F2F4F7;color:#98A2B3;cursor:default}
 .btn-main{width:100%;height:50px;margin-top:14px;background:var(--brand);color:#fff;font-size:17px}
 .btn-main:disabled{background:#B9C9E8;cursor:default}
+
+.btn-main.off{background:#B9C9E8}
+
+.req{color:#D92D20;font-weight:700;margin:0 4px 0 2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#submitHint.need{color:var(--warn);font-weight:600}
+.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%,55%{box-shadow:0 0 0 4px rgba(217,45,32,.35);border-radius:12px}100%{box-shadow:0 0 0 4px rgba(217,45,32,0)}}
 .hint{font-size:13px;color:var(--muted);margin-top:6px}
 .hint:empty{display:none}
 .hint.ok{color:var(--ok);font-weight:600}
@@ -128,21 +143,21 @@ button,input,select{font:inherit}
     </div>
 
     <form class="card-bd" id="formView" novalidate>
-      <span class="lbl" id="prodLbl">체험할 프로그램</span>
+      <span class="lbl" id="prodLbl">체험할 프로그램<span class="req"><span aria-hidden="true">*</span><span class="sr">필수</span></span><small>하나 이상 눌러 주세요</small></span>
       <div class="prods" role="group" aria-labelledby="prodLbl">
-        <label class="prod" style="--pc:var(--kick)"><input type="checkbox" value="kick"><span class="dot" style="background:var(--kick)"></span><b>킥마스터</b></label>
-        <label class="prod" style="--pc:var(--poomsae)"><input type="checkbox" value="poomsae"><span class="dot" style="background:var(--poomsae)"></span><b>품새마스터</b></label>
-        <label class="prod" style="--pc:var(--jump)"><input type="checkbox" value="jump"><span class="dot" style="background:var(--jump)"></span><b>점프마스터</b></label>
+        <label class="prod" style="--pc:var(--kick)"><input type="checkbox" value="kick"><span class="box" aria-hidden="true"></span><b>킥마스터</b></label>
+        <label class="prod" style="--pc:var(--poomsae)"><input type="checkbox" value="poomsae"><span class="box" aria-hidden="true"></span><b>품새마스터</b></label>
+        <label class="prod" style="--pc:var(--jump)"><input type="checkbox" value="jump"><span class="box" aria-hidden="true"></span><b>점프마스터</b></label>
       </div>
 
       <div class="two">
-        <div><label class="lbl" for="fDojang">도장 이름</label>
+        <div><label class="lbl" for="fDojang">도장 이름<span class="req"><span aria-hidden="true">*</span><span class="sr">필수</span></span></label>
         <input class="in" id="fDojang" maxlength="60" placeholder="해오름태권도" autocomplete="organization"></div>
-        <div><label class="lbl" for="fOwner">관장님 성함</label>
+        <div><label class="lbl" for="fOwner">관장님 성함<span class="req"><span aria-hidden="true">*</span><span class="sr">필수</span></span></label>
         <input class="in" id="fOwner" maxlength="30" placeholder="김나른" autocomplete="name"></div>
       </div>
 
-      <span class="lbl" id="areaLbl">지역</span>
+      <span class="lbl" id="areaLbl">지역<span class="req"><span aria-hidden="true">*</span><span class="sr">필수</span></span></span>
       <div class="row" role="group" aria-labelledby="areaLbl">
         <select class="in" id="fSido" aria-label="시·도">
           <option value="">시·도</option>
@@ -151,7 +166,7 @@ button,input,select{font:inherit}
         <input class="in" id="fSigungu" maxlength="30" placeholder="시·군·구" aria-label="시·군·구">
       </div>
 
-      <label class="lbl" for="fPhone">휴대폰 번호</label>
+      <label class="lbl" for="fPhone">휴대폰 번호<span class="req"><span aria-hidden="true">*</span><span class="sr">필수</span></span></label>
       <div class="row">
         <input class="in" id="fPhone" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel">
         <button class="btn btn-sub" id="sendBtn" type="button">인증번호 받기</button>
@@ -198,7 +213,7 @@ button,input,select{font:inherit}
         </div>
       </div>
 
-      <button class="btn btn-main" id="submitBtn" type="submit" disabled>체험 키 받기</button>
+      <button class="btn btn-main off" id="submitBtn" type="submit" aria-describedby="submitHint">체험 키 받기</button>
       <div class="hint" id="submitHint" style="text-align:center"></div>
       <div class="err-box" id="submitErr" role="alert"></div>
       <div class="fine"><a class="js-kakao" href="/#contact">카카오톡 상담</a></div>
@@ -260,12 +275,37 @@ button,input,select{font:inherit}
   ['#fDojang','#fOwner','#fSigungu'].forEach(function(s){ $(s).addEventListener('input', refresh); });
   $('#fSido').addEventListener('change', refresh);
   $('#privMore').addEventListener('click', function(e){ e.preventDefault(); var t=$('#privText'); t.hidden=!t.hidden; this.setAttribute('aria-expanded', String(!t.hidden)); });
+  refresh();   
 
+  function missing(){
+    var m=[];
+    if (!picked().length) m.push({n:'체험할 프로그램', el:'.prods', go:'.prod input', msg:'체험할 프로그램을 눌러 골라 주세요'});
+    if (!$('#fDojang').value.trim()) m.push({n:'도장 이름', el:'#fDojang', msg:'도장 이름을 넣어 주세요'});
+    if (!$('#fOwner').value.trim()) m.push({n:'관장님 성함', el:'#fOwner', msg:'관장님 성함을 넣어 주세요'});
+    if (!$('#fSido').value) m.push({n:'지역', el:'#fSido', msg:'시·도를 골라 주세요'});
+    else if (!$('#fSigungu').value.trim()) m.push({n:'지역', el:'#fSigungu', msg:'시·군·구를 넣어 주세요'});
+    if (!verified) {
+      if (!$('#usedBox').hidden) m.push({n:'휴대폰 인증', el:'#usedBox', msg:'이미 체험하신 번호예요. 카카오톡으로 문의해 주세요'});
+      else if (!$('#codeRow').hidden) m.push({n:'휴대폰 인증', el:'#fCode', msg:'문자로 받은 인증번호를 넣고 확인을 눌러 주세요'});
+      else m.push({n:'휴대폰 인증', el:'#fPhone', msg:'휴대폰 번호를 넣고 인증번호 받기를 눌러 주세요'});
+    }
+    if (!$$('.ag').every(function(a){ return a.checked; })) m.push({n:'필수 동의', el:'.agree', go:'#agAll', msg:'필수 항목에 동의해 주세요'});
+    return m;
+  }
   function refresh(){
-    var ok = verified && picked().length && $('#fDojang').value.trim() && $('#fOwner').value.trim()
-          && $('#fSido').value && $('#fSigungu').value.trim() && $$('.ag').every(function(a){ return a.checked; });
-    $('#submitBtn').disabled = !ok || busy;
-    $('#submitHint').textContent = (!ok && verified && !picked().length) ? '위에서 체험할 프로그램을 골라 주세요.' : '';
+    var miss=missing(), ok=!miss.length, b=$('#submitBtn'), h=$('#submitHint');
+    b.disabled = busy;
+    b.classList.toggle('off', !ok);
+    $('.prods').classList.toggle('need', !picked().length);
+    h.className = 'hint' + (ok ? '' : ' need');
+    h.textContent = ok ? '' : '아직 남은 것: ' + miss.map(function(x){ return x.n; }).join(' · ');
+  }
+  function jumpTo(x){
+    var el=$(x.el); if (!el) return;
+    el.scrollIntoView({ behavior:'smooth', block:'center' });
+    el.classList.toggle('flash', false); void el.offsetWidth; el.classList.toggle('flash', true);
+    var f=$(x.go || x.el); if (f && f.focus && !f.readOnly) { try{ f.focus({ preventScroll:true }); }catch(e){} }
+    toast(x.msg);
   }
 
   function showUsed(msg, title){
@@ -331,7 +371,9 @@ button,input,select{font:inherit}
 
   $('#formView').addEventListener('submit', function(e){
     e.preventDefault();
-    if ($('#submitBtn').disabled) return;
+    if (busy) return;
+    var miss=missing();
+    if (miss.length) { jumpTo(miss[0]); track('trial_submit_missing', { first: miss[0].n }); return; }
     busy=true; refresh(); $('#submitBtn').textContent='키 만드는 중…'; $('#submitErr').textContent='';
     var payload = {
       phone: digits($('#fPhone').value), ticket: ticket, products: picked(),
