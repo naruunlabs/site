@@ -1255,6 +1255,8 @@ table.cg tfoot td.num{text-align:right}
 
     <div class="err-msg" id="modalErr"></div>
     <div class="modal-btns">
+      
+      <label class="sms-opt" id="smsOpt" hidden><input type="checkbox" id="mSendSms" onchange="updateSmsOpt()"><span>저장하면서 관장님께 <b>정식 안내 문자</b> 보내기 <small id="smsOptTo"></small></span></label>
       <button class="btn-cancel" onclick="closeModal()">닫기</button>
       <button class="btn-save btn-save-ghost" id="saveBtn" onclick="saveLicense(false)">발급</button>
       <button class="btn-save" id="saveCopyBtn" onclick="saveLicense(true)">발급하고 카톡 복사</button>
@@ -1869,6 +1871,7 @@ function onTypeChange(fromUser) {
   
   const cBox = document.getElementById('convertBox');
   if (cBox) cBox.style.display = (type === 'trial' && currentEditLicenseId) ? 'flex' : 'none';
+  if (typeof updateSmsOpt === 'function') updateSmsOpt();   
 
   if (!currentEditLicenseId) {
     const pay = document.getElementById('mPayAmount');
@@ -2089,6 +2092,7 @@ function openAddModal() {
   currentEditLicenseId = null;
   pickedCustomerId = null; modalMemoFor = null;
   const cn0 = document.getElementById('convertNote'); if (cn0) cn0.textContent = '';
+  setSmsOpt(false, false);   
   document.getElementById('deviceSlotSection').style.display = 'none';
   document.getElementById('usageSection').style.display = 'none';
   document.getElementById('consentSection').style.display = 'none';   
@@ -2214,6 +2218,7 @@ function openEditModal(encoded) {
   currentEditDeviceSlots = Array.isArray(d.device_slots) ? d.device_slots : [];
   currentEditLicenseId = d.id;
   const cn1 = document.getElementById('convertNote'); if (cn1) cn1.textContent = '';
+  setSmsOpt(false, false);   
   document.getElementById('deviceSlotSection').style.display = 'block';
   renderDeviceSlotsUI();
   showUsage(d.license_key);
@@ -2696,13 +2701,17 @@ async function saveLicense(alsoCopy) {
       
       await copyLicenseMsg(encodeURIComponent(JSON.stringify(payload)));
     }
+    
+    const wantSms = license_type === 'lifetime' && document.getElementById('mSendSms').checked && savedLic && savedLic.id;
+    const smsNote = wantSms ? await sendLifetimeSms(savedLic.id) : '';
     closeModal();
     await loadLicenses();
     await loadCustomers();
-    if (ledgerNote) showToast('저장했습니다' + ledgerNote);
+    const tail = smsNote ? ' · ' + smsNote : '';
+    if (ledgerNote) showToast('저장했습니다' + ledgerNote + tail);
     else if (ledgerInfo && ledgerInfo.becameCustomer) {
-      showToast(`저장했습니다 · 장부의 '${ledgerInfo.name}' 을(를) 고객으로 바꾸고 판매일 ${ledgerInfo.soldAt || '-'} 을 넣었습니다`);
-    }
+      showToast(`저장했습니다 · 장부의 '${ledgerInfo.name}' 을(를) 고객으로 바꾸고 판매일 ${ledgerInfo.soldAt || '-'} 을 넣었습니다` + tail);
+    } else if (smsNote) showToast('저장했습니다' + tail);
   } catch(err) { errEl.textContent = '저장 실패: ' + err.message; }
   finally { saveBtn.disabled = false; copyBtn.disabled = false; }
 }
@@ -3962,12 +3971,14 @@ function convertToLifetime(){
   const price = productOfKey(document.getElementById('mKey').value).price;
   if (!pay.value && price != null) pay.value = price;
   if (!date.value) date.value = todayStr();
+  setSmsOpt(true, true);   
   if (document.getElementById('deviceSlotSection').style.display === 'block') renderDeviceSlotsUI();
   const note = document.getElementById('convertNote');
   if (note) note.textContent = '';
   const box = document.getElementById('convertBox');
   if (box) box.style.display = 'flex';          
-  if (note) note.innerHTML = '정식으로 채웠습니다 · 금액 <b>' + Number(pay.value||0).toLocaleString('ko-KR') + '원</b> · 결제일 <b>' + escapeHtml(date.value) + '</b><br>아직 저장 전입니다. 확인하고 아래 <b>저장하고 카톡 복사</b>를 누르세요.';
+  if (note) note.innerHTML = '정식으로 채웠습니다 · 금액 <b>' + Number(pay.value||0).toLocaleString('ko-KR') + '원</b> · 결제일 <b>' + escapeHtml(date.value) + '</b><br>아직 저장 전입니다. 확인하고 아래 <b>저장</b>을 누르세요.'
+    + (document.getElementById('mSendSms').checked ? ' 저장하면 관장님께 정식 안내 문자가 자동으로 갑니다.' : ' <strong style="color:#D92D20">휴대폰 번호가 없어 문자는 안 갑니다</strong> — 카톡 복사를 쓰세요.');
   
   if (box && box.scrollIntoView) box.scrollIntoView({ block:'start', behavior:'smooth' });
 }
@@ -3975,6 +3986,36 @@ function openConvert(id){
   openOwnedLicense(id);
   convertToLifetime();
 }
+
+let convertFromTrial = false;
+function setSmsOpt(on, fromTrial){
+  convertFromTrial = !!fromTrial;
+  const cb = document.getElementById('mSendSms'); if (cb) cb.checked = !!on;
+  updateSmsOpt();
+}
+function updateSmsOpt(){
+  const box = document.getElementById('smsOpt'); if (!box) return;
+  const life = document.getElementById('mLicenseType').value === 'lifetime';
+  box.hidden = !life;
+  const d = String(document.getElementById('mPhone').value || '').replace(/\D/g, '');
+  const ok = /^01[016789]\d{7,8}$/.test(d);
+  const to = document.getElementById('smsOptTo');
+  to.className = ok ? '' : 'bad';
+  to.textContent = ok ? '→ ' + formatPhone(d) : '(휴대폰 번호를 먼저 적어 주세요)';
+  if (!ok) document.getElementById('mSendSms').checked = false;
+  document.getElementById('mSendSms').disabled = !ok;
+}
+async function sendLifetimeSms(licenseId){
+  try {
+    let r = await edgeCall('SEND_LIFETIME_SMS', { license_ids: [licenseId], converted: convertFromTrial });
+    if (r && r.already) {
+      if (!confirm('이 라이선스로 정식 안내 문자를 이미 보냈습니다.\n한 번 더 보낼까요?')) return '문자는 이미 보낸 적이 있어 다시 안 보냈습니다';
+      r = await edgeCall('SEND_LIFETIME_SMS', { license_ids: [licenseId], converted: convertFromTrial, force: true });
+    }
+    return r && r.ok ? `관장님(${r.phone})께 정식 안내 문자를 보냈습니다` : '[문자 실패] ' + ((r && r.error) || '문자를 보내지 못했습니다');
+  } catch (e) { return '[문자 실패] ' + e.message + ' — 카톡 안내문으로 보내 주세요'; }
+}
+document.getElementById('mPhone').addEventListener('input', updateSmsOpt);
 
 const MSG_KINDS = [
   ['issue',        '발급 안내'],
@@ -4297,6 +4338,14 @@ tr.cg-row.flash td{background:#FFF3CC !important;transition:background .5s}
 .convert-box .btn-sm{padding:9px 14px}
 .convert-note{flex-basis:100%;font-size:12px;color:#12A15C;font-weight:800;line-height:1.5}
 .convert-note:empty{display:none}
+
+#modalBg .modal-btns{flex-wrap:wrap}
+.sms-opt{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#344054;cursor:pointer;padding:2px 2px 0}
+.sms-opt[hidden]{display:none}
+.sms-opt input{width:17px;height:17px;accent-color:#0757D8;flex:none;margin:0}
+.sms-opt b{color:#0757D8}
+.sms-opt small{font-weight:600;color:#667085}
+.sms-opt small.bad{color:#D92D20}
 
 .now-tag,.live-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:6px;font-size:10px;letter-spacing:0;text-transform:none;font-weight:900;vertical-align:1px}
 .now-tag{background:#FFF3DC;color:#A96A00}
