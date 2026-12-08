@@ -7,9 +7,9 @@
 /* ── 공통 ─────────────────────────────────────────── */
 const $ = id => document.getElementById(id);
 const esc = v => escapeHtml(v);
-const SHOW_ORDER = ['kick','poomsae','jump','play','strike'];   // 화면에 보이는 제품 순서 (킥 → 품새 → 점프 → 나른플레이)
+const SHOW_ORDER = ['kick','poomsae','jump','play','ended'];   // 화면에 보이는 제품 순서 (킥 → 품새 → 점프 → 나른플레이)
 const ISSUE_ORDER = ['kick','poomsae','jump','play'];            // 발급 창에서 고르는 제품
-const PCOLOR = { kick:'#E3172E', poomsae:'#F5B829', jump:'#14B8A6', strike:'#A855F7', play:'#DF33EB' };   // play = 나른플레이 로고 자주(12-08)
+const PCOLOR = { kick:'#E3172E', poomsae:'#F5B829', jump:'#14B8A6', play:'#DF33EB', ended:'#9CA3AF' };   // play = 나른플레이 로고 자주(12-08)
 const STAGE = {
   cust:  { t:'정식 고객', c:'var(--st-live)',  bg:'var(--st-live-bg)' },
   trial: { t:'체험',      c:'var(--st-trial)', bg:'var(--st-trial-bg)' },

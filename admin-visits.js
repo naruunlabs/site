@@ -8,7 +8,6 @@ var VS_PAGES = [
   ['kickmaster', '킥마스터', '/kickmaster'],
   ['jumpmaster', '점프마스터', '/jumpmaster'],
   ['poomsaemaster', '품새마스터', '/poomsaemaster'],
-  ['strikemaster', '스트라이크 마스터', '/strikemaster'],
   ['academyweb', '아카데미웹', '/academyweb'],
   ['terms', '이용약관', '/terms'],
   ['privacy', '개인정보처리방침', '/privacy'],

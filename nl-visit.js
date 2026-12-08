@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var EDGE = 'https://ebgoolsymyzkftvavpyj.supabase.co/functions/v1/clever-worker';
-  var PAGES = ['index', 'academyweb', 'kickmaster', 'jumpmaster', 'strikemaster', 'poomsaemaster',
+  var PAGES = ['index', 'academyweb', 'kickmaster', 'jumpmaster', 'poomsaemaster',
     'license', 'privacy', 'refund-policy', 'terms', 'brandguide'];
   try {
     var h = location.hostname;

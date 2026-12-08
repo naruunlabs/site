@@ -330,7 +330,6 @@ html.embed .app.running .side-note{bottom:24px}
 <script src="assets/group-primary.js?v=3.3.4"></script>
 <script>
 
-if(new URLSearchParams(location.search).get('product')==='strike'){try{location.replace('groupstrikemaster.html'+location.hash);}catch(e){}}
 const K=(n,t,b,d,o={})=>Object.assign({n,t,b,d},o);
 const R=(n,b,d,o={})=>Object.assign({n,t:'ready',b,d},o);
 const PRODUCT={
@@ -1062,7 +1061,7 @@ function paintGroupWelcome(){
   const box=$('groupWelcome');if(!box)return;
   box.hidden=running;
   const list=gwView==='list'&&!running;$('app').classList.toggle('gw-list',list);document.body.classList.toggle('gw-list',list);
-  box.style.setProperty('--gw-accent',P.exitUrl.includes('strike')?'#d8b4fe':'#ff8994');
+  box.style.setProperty('--gw-accent','#ff8994');
   box.querySelectorAll('[data-group-routine]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.groupRoutine===ri)));
   const label=document.createElement('b');label.textContent=routine().name;
   const details=document.createElement('span');details.textContent=`${signalLabel()} · ${rotateOn()?`묶음마다 A/B 교대 · 총 ${goal()}회`:`전원 함께 · ${$('sets').value}세트`} · ${TL.bpm} BPM · ${namesVoiced()?'음성 코치':'리듬 집중'}`;

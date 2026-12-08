@@ -4,7 +4,7 @@
    2) reveal on scroll
    3) mode tabs + lazy videos
    4) hero / signature pose animations (dot figure)
-   5) jump lane pad, kick VS counter, strike combo chips
+   5) jump lane pad, kick VS counter
    6) browser trial: skeleton + hand raise gauge only.
       No kick / jump / punch judging code lives here on purpose.
    ===================================================================== */
@@ -173,21 +173,6 @@
     if(kind==='kick'){
       var run=seqRunner([{p:P.guard,d:520},{p:P.chamber,d:260},{p:P.kick,d:180,ev:'hit',glow:12},{p:P.kick,d:160,glow:12},{p:P.chamber,d:220},{p:P.guard,d:320}]);
       step=function(t,dt){ var r=run(dt,bump); fig.clear(); fig.draw(r.pts,col,r.glow); };
-    }
-    else if(kind==='strike'){
-      var chips=cv.dataset.chips?document.querySelectorAll(cv.dataset.chips+' i'):[];
-      var nameEl=counterEl(cv.dataset.name);
-      var names=['잽','원투','원투 훅','원투 훅 어퍼'];
-      var hitN=0;
-      function onHit(ev){
-        if(ev==='reset'){ hitN=0; [].forEach.call(chips,function(c){c.classList.remove('hit');}); if(nameEl) nameEl.textContent='READY'; return; }
-        bump();
-        if(chips[hitN]) chips[hitN].classList.add('hit');
-        if(nameEl) nameEl.textContent=names[hitN]||'';
-        hitN++;
-      }
-      var run2=seqRunner([{p:P.guard,d:500,ev:'reset'},{p:P.jab,d:150,ev:'hit',glow:6},{p:P.guard,d:260},{p:P.cross,d:170,ev:'hit',glow:5},{p:P.guard,d:280},{p:P.hook,d:190,ev:'hit',glow:6},{p:P.guard,d:280},{p:P.upper,d:190,ev:'hit',glow:6},{p:P.guard,d:900}]);
-      step=function(t,dt){ var r=run2(dt,onHit); fig.clear(); fig.draw(r.pts,col,r.glow); };
     }
     else if(kind==='jump'){
       var ph=0, period=620, prevHalf=false, ropeCol=cv.dataset.rope||cvar('--c2');
