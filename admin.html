@@ -276,8 +276,8 @@ tr.row-expired td{background:#fdecec}
 #mBranch{cursor:pointer}
 .product-notice{margin:0 0 14px;padding:12px 14px;border:1px solid #EAD49A;border-radius:9px;background:#FFF9E8;color:#785314;font-size:12px;line-height:1.6}
 .product-notice[hidden]{display:none}
-#license-subtab-strike-btn,#license-subtab-poomsae-btn{background:#f3f4f6;color:var(--muted)}
-#license-subtab-strike-btn.active,#license-subtab-poomsae-btn.active{background:var(--ink);color:#fff}
+#license-subtab-strike-btn,#license-subtab-poomsae-btn,#license-subtab-play-btn{background:#f3f4f6;color:var(--muted)}
+#license-subtab-strike-btn.active,#license-subtab-poomsae-btn.active,#license-subtab-play-btn.active{background:var(--ink);color:#fff}
 </style>
 
 <style id="naruun-admin-v2-final">
@@ -702,6 +702,7 @@ table.cg tfoot td.num{text-align:right}
       <button class="home-subtab-btn active" aria-pressed="true" id="license-subtab-kick-btn" onclick="switchLicenseSubtab('kick')">킥마스터 라이선스</button>
       <button class="home-subtab-btn" aria-pressed="false" id="license-subtab-jump-btn" onclick="switchLicenseSubtab('jump')">점프마스터 라이선스</button>
       <button class="home-subtab-btn" aria-pressed="false" id="license-subtab-poomsae-btn" onclick="switchLicenseSubtab('poomsae')">품새마스터 라이선스</button>
+      <button class="home-subtab-btn" aria-pressed="false" id="license-subtab-play-btn" onclick="switchLicenseSubtab('play')">나른플레이 라이선스</button>
       </div>
       <div class="license-actions">
       <button class="btn-add btn-ghost" onclick="loadLicenses()">↻ 새로고침</button>
@@ -1285,6 +1286,8 @@ const ADMIN_EDGE_URL = 'https://ebgoolsymyzkftvavpyj.supabase.co/functions/v1/cl
 const KICK_LOGIN_URL = 'https://naruunlabs.kr/kickmaster';
 const JUMP_LOGIN_URL = 'https://naruunlabs.kr/jumpmaster';
 const POOMSAE_LOGIN_URL = 'https://naruunlabs.kr/poomsaemaster';
+
+const PLAY_LOGIN_URL = 'https://naruunlabs.kr/play';
 const STRIKE_LOGIN_URL = 'https://naruunlabs.kr/strikemaster';  
 
 const PRODUCTS = {
@@ -1295,10 +1298,13 @@ const PRODUCTS = {
   strike: { key:'strike', prefix:'STR-', gen:'STR', name:'AI STRIKE MASTER',
             short:'스트라이크마스터', price:369000, url:STRIKE_LOGIN_URL },
   poomsae:{ key:'poomsae', prefix:'PMS-', gen:'PMS', name:'AI POOMSAE MASTER',
-            short:'품새마스터', price:299000, url:POOMSAE_LOGIN_URL }   
+            short:'품새마스터', price:299000, url:POOMSAE_LOGIN_URL },  
+
+  play:   { key:'play', prefix:'NPL-', gen:'NPL', name:'NARUUN PLAY',
+            short:'나른플레이', price:null, url:PLAY_LOGIN_URL, honor:'담당자님' }
 };
 
-const PRODUCT_ORDER = ['kick','jump','poomsae'];
+const PRODUCT_ORDER = ['kick','jump','poomsae','play'];
 
 function productOfKey(licenseKey){
   const k = String(licenseKey||'');
@@ -2803,6 +2809,7 @@ async function deleteLicense(id, name) {
 }
 
 function licenseIssueMsg(d) {
+  const HON = productOfKey(d.license_key).honor || '관장님';
   
   const prod = productOfKey(d.license_key);
   const productName = prod.name;
@@ -2821,8 +2828,8 @@ function licenseIssueMsg(d) {
   const expireLine = (!isTrial && d.expire_date) ? `• 만료일: ${d.expire_date}\n` : '';
 
   const msg = isTrial
-    ? `[${productName} ${trialDays}일 체험판 안내]\n\n안녕하세요, ${d.dojang_name} 관장님!\n${productName}를 직접 써보실 수 있는 체험판 키를 보내드립니다.\n\n체험판 라이선스 키\n${d.license_key}\n\n체험 기간: 처음 인증하신 시점부터 ${trialDays}일\n   (키를 받은 날이 아니라, 처음 여신 날부터 계산됩니다)\n사용 가능 기기: 최대 ${maxDevices}대\n\n접속 링크: ${loginUrl}\n\n사용 방법\n1. 위 홈페이지로 접속하세요\n2. [${actionLabel}] 버튼을 누르세요\n3. 체험판 키를 입력하세요\n4. 최초 1회 입력 후 자동으로 실행됩니다\n\n편하실 때 여셔도 ${trialDays}일이 그대로 보장되니 부담 없이 사용해보세요.\n체험 후 궁금한 점은 카카오톡으로 편하게 문의 주세요!`
-    : `[${productName} 구매 완료 안내]\n\n안녕하세요, ${d.dojang_name} 관장님!\n${productName} 구매 및 정식 라이선스 발급이 완료되었습니다.\n\n■ 라이선스 키\n${d.license_key}\n\n■ 구매 정보\n• 라이선스 종류: ${typeLabel}\n${paymentLine}• 사용 가능 기기: 최대 ${maxDevices}대\n${subscribeLine}${expireLine}\n■ 접속 방법\n1. ${loginUrl}에 접속해 주세요.\n2. [${actionLabel}] 버튼을 눌러주세요.\n3. 위 라이선스 키를 입력해 주세요.\n4. 최초 인증 후에는 자동으로 실행됩니다.\n\n첫 수업 전 실제 사용하실 기기에서 카메라와 동작 인식을 한 번 확인해 주세요.\n\n라이선스 키는 소중히 보관해 주세요.\n사용 중 궁금한 점은 카카오톡으로 편하게 문의해 주세요.`;
+    ? `[${productName} ${trialDays}일 체험판 안내]\n\n안녕하세요, ${d.dojang_name} ${HON}!\n${productName}를 직접 써보실 수 있는 체험판 키를 보내드립니다.\n\n체험판 라이선스 키\n${d.license_key}\n\n체험 기간: 처음 인증하신 시점부터 ${trialDays}일\n   (키를 받은 날이 아니라, 처음 여신 날부터 계산됩니다)\n사용 가능 기기: 최대 ${maxDevices}대\n\n접속 링크: ${loginUrl}\n\n사용 방법\n1. 위 홈페이지로 접속하세요\n2. [${actionLabel}] 버튼을 누르세요\n3. 체험판 키를 입력하세요\n4. 최초 1회 입력 후 자동으로 실행됩니다\n\n편하실 때 여셔도 ${trialDays}일이 그대로 보장되니 부담 없이 사용해보세요.\n체험 후 궁금한 점은 카카오톡으로 편하게 문의 주세요!`
+    : `[${productName} 구매 완료 안내]\n\n안녕하세요, ${d.dojang_name} ${HON}!\n${productName} 구매 및 정식 라이선스 발급이 완료되었습니다.\n\n■ 라이선스 키\n${d.license_key}\n\n■ 구매 정보\n• 라이선스 종류: ${typeLabel}\n${paymentLine}• 사용 가능 기기: 최대 ${maxDevices}대\n${subscribeLine}${expireLine}\n■ 접속 방법\n1. ${loginUrl}에 접속해 주세요.\n2. [${actionLabel}] 버튼을 눌러주세요.\n3. 위 라이선스 키를 입력해 주세요.\n4. 최초 인증 후에는 자동으로 실행됩니다.\n\n${HON === '관장님' ? '첫 수업' : '운영 시작'} 전 실제 사용하실 기기에서 카메라와 동작 인식을 한 번 확인해 주세요.\n\n라이선스 키는 소중히 보관해 주세요.\n사용 중 궁금한 점은 카카오톡으로 편하게 문의해 주세요.`;
   return msg;
 }
 async function copyLicenseMsg(encoded) {
@@ -4028,24 +4035,25 @@ const MSG_KINDS = [
 ];
 let msgPickData = null, msgPickKind = 'issue';
 function buildMsg(kind, d){
+  const HON = productOfKey(d.license_key).honor || '관장님';
   const P = productOfKey(d.license_key), name = d.dojang_name || '';
   const days = Number(d.trial_days) || 3;
   if (kind === 'issue') return licenseIssueMsg(d);
   
-  if (kind === 'trial_end' && P.price == null) return `[${P.name} 체험 종료 안내]\n\n안녕하세요, ${name} 관장님!\n${P.name}를 체험해 주셔서 감사합니다.\n\n아이들 반응은 어떠셨나요? 불편하셨던 점이나 궁금한 점이 있으면 편하게 말씀해 주세요.\n\n계속 사용을 원하시면 카카오톡으로 말씀해 주세요. 확인되면 바로 정식으로 전환해 드립니다.\n자세히 보기: ${P.url}`;
-  if (kind === 'nudge') return `안녕하세요, ${name} 관장님! 나른랩스입니다.\n보내 드린 ${P.name} 체험판 키가 아직 사용 전이라 연락드렸습니다.\n\n체험 기간은 키를 받은 날이 아니라 처음 여신 날부터 ${days}일이라, 편하실 때 시작하셔도 됩니다.\n\n• 체험 키: ${d.license_key}\n• 접속: ${P.url} → [프로그램 실행] → 키 입력\n\n기기 준비나 사용 방법이 어려우시면 편하게 말씀해 주세요.`;
-  if (kind === 'trial_end') return `[${P.name} 체험 종료 안내]\n\n안녕하세요, ${name} 관장님!\n${P.name}를 체험해 주셔서 감사합니다.\n\n아이들 반응은 어떠셨나요? 불편하셨던 점이나 궁금한 점이 있으면 편하게 말씀해 주세요.\n\n■ 정식 구매 안내\n• 가격: ${P.price.toLocaleString('ko-KR')}원 (부가세 포함 · 1회 구매)\n• 월 구독료 없음 · 최대 2대 기기\n• 업데이트는 추가 비용 없이 자동 적용\n\n구매가 확인되면 바로 정식으로 전환해 드립니다.\n자세히 보기: ${P.url}`;
+  if (kind === 'trial_end' && P.price == null) return `[${P.name} 체험 종료 안내]\n\n안녕하세요, ${name} ${HON}!\n${P.name}를 체험해 주셔서 감사합니다.\n\n아이들 반응은 어떠셨나요? 불편하셨던 점이나 궁금한 점이 있으면 편하게 말씀해 주세요.\n\n계속 사용을 원하시면 카카오톡으로 말씀해 주세요. 확인되면 바로 정식으로 전환해 드립니다.\n자세히 보기: ${P.url}`;
+  if (kind === 'nudge') return `안녕하세요, ${name} ${HON}! 나른랩스입니다.\n보내 드린 ${P.name} 체험판 키가 아직 사용 전이라 연락드렸습니다.\n\n체험 기간은 키를 받은 날이 아니라 처음 여신 날부터 ${days}일이라, 편하실 때 시작하셔도 됩니다.\n\n• 체험 키: ${d.license_key}\n• 접속: ${P.url} → [프로그램 실행] → 키 입력\n\n기기 준비나 사용 방법이 어려우시면 편하게 말씀해 주세요.`;
+  if (kind === 'trial_end') return `[${P.name} 체험 종료 안내]\n\n안녕하세요, ${name} ${HON}!\n${P.name}를 체험해 주셔서 감사합니다.\n\n아이들 반응은 어떠셨나요? 불편하셨던 점이나 궁금한 점이 있으면 편하게 말씀해 주세요.\n\n■ 정식 구매 안내\n• 가격: ${P.price.toLocaleString('ko-KR')}원 (부가세 포함 · 1회 구매)\n• 월 구독료 없음 · 최대 2대 기기\n• 업데이트는 추가 비용 없이 자동 적용\n\n구매가 확인되면 바로 정식으로 전환해 드립니다.\n자세히 보기: ${P.url}`;
   if (kind === 'trial_extend') {
     const ends = trialEndsAt(d);
     const when = ends ? `${ends.toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'numeric'})}까지` : `처음 여신 날부터 ${days}일`;
-    return `[${P.name} 체험 연장 안내]\n\n안녕하세요, ${name} 관장님!\n말씀하신 대로 체험 기간을 늘려 드렸습니다.\n\n• 체험 기간: ${when}\n• 체험 키: ${d.license_key}\n• 접속: ${P.url}\n\n앱을 다시 여시면 이어서 사용하실 수 있습니다.`;
+    return `[${P.name} 체험 연장 안내]\n\n안녕하세요, ${name} ${HON}!\n말씀하신 대로 체험 기간을 늘려 드렸습니다.\n\n• 체험 기간: ${when}\n• 체험 키: ${d.license_key}\n• 접속: ${P.url}\n\n앱을 다시 여시면 이어서 사용하실 수 있습니다.`;
   }
-  if (kind === 'device_reset') return `[${P.name} 기기 등록 초기화 안내]\n\n안녕하세요, ${name} 관장님!\n요청하신 기기 등록을 초기화했습니다.\n\n사용하실 기기에서 ${P.url} 에 접속해 [프로그램 실행]을 누르고 라이선스 키를 한 번 다시 입력해 주세요.\n\n• 라이선스 키: ${d.license_key}\n• 사용 가능 기기: 최대 ${Number(d.max_devices)||2}대`;
+  if (kind === 'device_reset') return `[${P.name} 기기 등록 초기화 안내]\n\n안녕하세요, ${name} ${HON}!\n요청하신 기기 등록을 초기화했습니다.\n\n사용하실 기기에서 ${P.url} 에 접속해 [프로그램 실행]을 누르고 라이선스 키를 한 번 다시 입력해 주세요.\n\n• 라이선스 키: ${d.license_key}\n• 사용 가능 기기: 최대 ${Number(d.max_devices)||2}대`;
   if (kind === 'expire_soon') {
     const n = daysUntil(d.expire_date);
-    return `[${P.name} 사용 기간 안내]\n\n안녕하세요, ${name} 관장님!\n${P.name} 사용 기간이 ${d.expire_date || '-'}에 끝납니다${n !== null && n >= 0 ? ` (D-${n})` : ''}.\n\n계속 사용을 원하시면 카카오톡으로 편하게 말씀해 주세요.`;
+    return `[${P.name} 사용 기간 안내]\n\n안녕하세요, ${name} ${HON}!\n${P.name} 사용 기간이 ${d.expire_date || '-'}에 끝납니다${n !== null && n >= 0 ? ` (D-${n})` : ''}.\n\n계속 사용을 원하시면 카카오톡으로 편하게 말씀해 주세요.`;
   }
-  if (kind === 'checkin') return `안녕하세요, ${name} 관장님! 나른랩스입니다.\n${P.name} 잘 쓰고 계신지 안부 여쭙니다.\n\n요즘 사용이 뜸하신 것 같아 혹시 불편하신 점이 있으셨는지 궁금합니다.\n기기를 바꾸셨거나 설정이 어려우시면 편하게 말씀해 주세요. 바로 도와드리겠습니다.`;
+  if (kind === 'checkin') return `안녕하세요, ${name} ${HON}! 나른랩스입니다.\n${P.name} 잘 쓰고 계신지 안부 여쭙니다.\n\n요즘 사용이 뜸하신 것 같아 혹시 불편하신 점이 있으셨는지 궁금합니다.\n기기를 바꾸셨거나 설정이 어려우시면 편하게 말씀해 주세요. 바로 도와드리겠습니다.`;
   return '';
 }
 function suggestMsgKind(d){
@@ -4078,7 +4086,7 @@ async function copyPickedMsg(){
   catch { const t = document.getElementById('msgText'); t.focus(); t.select(); showToast('자동 복사가 막혔습니다. 선택된 글을 Ctrl+C 로 복사하세요.'); }
 }
 
-const PRODUCT_TAG = { kick:'K', jump:'J', strike:'S', poomsae:'P' };
+const PRODUCT_TAG = { kick:'K', jump:'J', strike:'S', poomsae:'P', play:'N' };
 function custBadges(c){
   
   const own = new Map();
@@ -4319,7 +4327,7 @@ tr.cg-row.flash td{background:#FFF3CC !important;transition:background .5s}
 .today-row:first-of-type{border-top:0}
 .today-row b{font-weight:900;white-space:nowrap}
 .today-row em{font-style:normal;font-size:10.5px;font-weight:900;padding:2px 6px;border-radius:6px;background:#EDF0F4;color:#475467;white-space:nowrap}
-.today-row em.p-kick{background:#FDEAEC;color:#E3172E}.today-row em.p-jump{background:#E0F7F4;color:#0F9384}.today-row em.p-strike{background:#F3E8FF;color:#9333EA}.today-row em.p-poomsae{background:#FFF3CB;color:#805400}
+.today-row em.p-kick{background:#FDEAEC;color:#E3172E}.today-row em.p-jump{background:#E0F7F4;color:#0F9384}.today-row em.p-strike{background:#F3E8FF;color:#9333EA}.today-row em.p-poomsae{background:#FFF3CB;color:#805400}.today-row em.p-play{background:#FBE7FC;color:#A21CAF}
 .today-why{flex:1;min-width:0;color:#667085;font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .today-row .btn-sm{flex:none;white-space:nowrap}
 @media(max-width:700px){.today-body{grid-template-columns:1fr}.today-sub{display:none}.today-row{flex-wrap:wrap}.today-why{flex-basis:100%;order:5;white-space:normal}}
@@ -4366,7 +4374,7 @@ tr.cg-row.flash td{background:#FFF3CC !important;transition:background .5s}
 .cg-name-open:hover,.cg-name-open:focus-visible{color:#0757D8;text-decoration:underline;text-underline-offset:3px}
 .cg-badges{display:flex;gap:3px;padding-right:6px;flex:none}
 .pb{font-style:normal;width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font-size:10px;font-weight:900;color:#fff;font-family:ui-monospace,monospace}
-.pb.p-kick{background:#E3172E}.pb.p-jump{background:#14B8A6}.pb.p-strike{background:#A855F7}.pb.p-poomsae{background:#F5B829;color:#332300}
+.pb.p-kick{background:#E3172E}.pb.p-jump{background:#14B8A6}.pb.p-strike{background:#A855F7}.pb.p-poomsae{background:#F5B829;color:#332300}.pb.p-play{background:#DF33EB}
 .pb.trial{opacity:.5}
 #cgArchiveBtn.on{background:#eef0f4;color:#475467;border-color:#cbd5e1}
 .due-chip{font-style:normal;font-size:10px;font-weight:900;color:#fff;background:#DC2626;border-radius:5px;padding:2px 5px;margin-right:2px}
