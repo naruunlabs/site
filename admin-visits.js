@@ -1,7 +1,7 @@
 /* Admin "visitors" tab (2026-11-19). Uses the existing admin session (edgeCall).
    Data: clever-worker GET_SITE_VISITS -> site_visit_daily / site_visit_source (supabase/32).
    Visitors = devices counted once per page per day. Views = every page load. */
-var VS_DATA = { daily: [], sources: [], hours: [] };
+var VS_DATA = { daily: [], sources: [], hours: [], pageSources: [] };
 var VS_LOADED_DAYS = 0;
 var VS_PAGES = [
   ['index', '메인', '/'],
@@ -13,7 +13,9 @@ var VS_PAGES = [
   ['privacy', '개인정보처리방침', '/privacy'],
   ['refund-policy', '환불정책', '/refund-policy'],
   ['license', '라이선스 약관', '/license'],
-  ['brandguide', '브랜드 가이드', '/brandguide']
+  ['brandguide', '브랜드 가이드', '/brandguide'],
+  ['trial', '체험 신청', '/trial'],              // 2026-12-10
+  ['trial-done', '체험 키 발급', '신청 완료 순간']  // 2026-12-10 · 진짜 페이지가 아니다(trial.html 이 보냄)
 ];
 var VS_SOURCES = {
   direct: '직접(주소·QR 등)', naver: '네이버', blog: '블로그', google: '구글', daum: '다음',
@@ -31,7 +33,7 @@ async function loadSiteVisits(force) {
   msg.textContent = '불러오는 중…';
   try {
     var r = await edgeCall('GET_SITE_VISITS', { days: days }) || {};
-    VS_DATA = { daily: r.daily || [], sources: r.sources || [], hours: r.hours || [] };
+    VS_DATA = { daily: r.daily || [], sources: r.sources || [], hours: r.hours || [], pageSources: r.pageSources || [] };
     VS_LOADED_DAYS = days;
     msg.textContent = '마지막 불러오기 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     renderSiteVisits();
@@ -111,6 +113,7 @@ function renderSiteVisits() {
   }).join('') : '<tr><td colspan="6" class="vs-empty">아직 기록이 없습니다</td></tr>';
 
   renderSourceHours(since);
+  renderFunnel(since);
 
   var empty = !rows.length;
   document.getElementById('vsEmpty').style.display = empty ? '' : 'none';
@@ -177,4 +180,44 @@ function renderSourceHours(since) {
       var t = VS_BANDS.reduce(function (a, x, b) { return a + (cell[b + '|' + c] || 0); }, 0);
       return '<td class="vs-n vs-strong" data-label="' + vsEsc(label(c)) + '">' + vsNum(t) + '</td>';
     }).join('') + '<td class="vs-n vs-strong">' + vsNum(bandSum.reduce(function (a, n) { return a + n; }, 0)) + '</td></tr>';
+}
+
+/* 2026-12-10 · 어디서 와서 체험까지 (site_visit_page_source · supabase/36 · 12-10 부터 쌓임)
+   줄 = 그날 처음 들어온 경로, 칸 = 그 경로로 들어온 사람 중 각 페이지를 본 사람 수.
+   '사이트 방문'은 같은 날짜 범위의 site_visit_source 라서 칸끼리 비교할 수 있다.
+   기간이 12-10 이전으로 걸치면 12-10 부터만 센다(그 전엔 짝지은 기록이 없다). */
+var VS_FUNNEL_START = '2026-12-10';
+var VS_FUNNEL_COLS = [['kickmaster', '킥'], ['jumpmaster', '점프'], ['poomsaemaster', '품새'], ['trial', '체험 신청'], ['trial-done', '키 발급']];
+function renderFunnel(since) {
+  var head = document.getElementById('vsFunHead'), body = document.getElementById('vsFunBody');
+  if (!head || !body) return;
+  var from = since > VS_FUNNEL_START ? since : VS_FUNNEL_START;
+  var site = {}, cell = {};
+  VS_DATA.sources.forEach(function (r) { if (r.day >= from) site[r.source] = (site[r.source] || 0) + (Number(r.visitors) || 0); });
+  (VS_DATA.pageSources || []).forEach(function (r) {
+    if (r.day < from) return;
+    var k = r.source + '|' + r.page;
+    cell[k] = (cell[k] || 0) + (Number(r.visitors) || 0);
+    if (!(r.source in site)) site[r.source] = 0;
+  });
+  var keys = Object.keys(site).sort(function (a, b) { return (cell[b + '|trial-done'] || 0) - (cell[a + '|trial-done'] || 0) || site[b] - site[a]; });
+  var rate = function (done, all) { return all ? (100 * done / all).toFixed(done && done / all < 0.1 ? 1 : 0) + '%' : '-'; };
+  head.innerHTML = '<tr><th>처음 들어온 경로</th><th class="vs-n">사이트 방문</th>' +
+    VS_FUNNEL_COLS.map(function (c) { return '<th class="vs-n">' + vsEsc(c[1]) + '</th>'; }).join('') + '<th class="vs-n">방문→발급</th></tr>';
+  if (!keys.length) { body.innerHTML = '<tr><td colspan="' + (VS_FUNNEL_COLS.length + 3) + '" class="vs-empty">아직 기록이 없습니다 · 2026-12-10 부터 쌓입니다</td></tr>'; return; }
+  var tot = { site: 0 };
+  var row = function (name, siteN, get, cls) {
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="vs-name"><b>' + vsEsc(name) + '</b></td>' +
+      '<td class="vs-n vs-strong" data-label="사이트 방문">' + vsNum(siteN) + '</td>' +
+      VS_FUNNEL_COLS.map(function (c) { var n = get(c[0]); return '<td class="vs-n' + (c[0] === 'trial-done' && n ? ' vs-strong' : '') + '" data-label="' + vsEsc(c[1]) + '">' + (n ? vsNum(n) : '·') + '</td>'; }).join('') +
+      '<td class="vs-n" data-label="방문→발급">' + rate(get('trial-done'), siteN) + '</td></tr>';
+  };
+  var html = keys.map(function (k) {
+    tot.site += site[k];
+    VS_FUNNEL_COLS.forEach(function (c) { tot[c[0]] = (tot[c[0]] || 0) + (cell[k + '|' + c[0]] || 0); });
+    return row(VS_SOURCES[k] || k, site[k], function (p) { return cell[k + '|' + p] || 0; });
+  }).join('');
+  body.innerHTML = html + row('합계', tot.site, function (p) { return tot[p] || 0; }, 'vs-total');
+  var note = document.getElementById('vsFunFrom');
+  if (note) note.textContent = from.slice(5).replace('-', '/') + ' 부터';
 }

@@ -6,12 +6,15 @@
    - Skipped for ?me=1 opt-out devices and localhost (same rule as GA4).
    - Failure is silent; the page never waits for it.
    Server side: clever-worker SITE_VISIT -> site_visit() (supabase/32).
+   2026-12-10: also counts /trial, and trial.html calls window.nlVisit('trial-done')
+     when a trial key is issued. The server remembers the day's entry route, so
+     the admin can see e.g. facebook -> kickmaster -> trial -> trial-done (supabase/36).
    ===================================================================== */
 (function () {
   'use strict';
   var EDGE = 'https://ebgoolsymyzkftvavpyj.supabase.co/functions/v1/clever-worker';
   var PAGES = ['index', 'academyweb', 'kickmaster', 'jumpmaster', 'poomsaemaster',
-    'license', 'privacy', 'refund-policy', 'terms', 'brandguide'];
+    'license', 'privacy', 'refund-policy', 'terms', 'brandguide', 'trial'];
   try {
     var h = location.hostname;
     if (h === 'localhost' || h === '127.0.0.1' || h === '' || /\.local$/.test(h)) return;
@@ -61,11 +64,16 @@
       else if (/Barcelona/.test(ua)) src = 'threads';
     }
 
-    fetch(EDGE, {
-      method: 'POST',
-      keepalive: true,
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'SITE_VISIT', payload: { page: page, visitor: vid, source: src } })
-    }).catch(function () {});
+    var send = function (p) {
+      fetch(EDGE, {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'SITE_VISIT', payload: { page: p, visitor: vid, source: src } })
+      }).catch(function () {});
+    };
+    send(page);
+    /* 2026-12-10 · 체험 키가 나온 순간 trial.html 이 부른다. 다른 이름은 받지 않는다. */
+    window.nlVisit = function (p) { if (p === 'trial-done') { try { send(p); } catch (e) {} } };
   } catch (e) {}
 })();

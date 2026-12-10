@@ -79,3 +79,9 @@
 #tab-visits .vs-hours td.vs-band b span:last-child{width:4.4em;flex:none;text-align:right;font-variant-numeric:tabular-nums}
 /* 2026-11-26 시간대 표 맨 아래 합계 줄 (경로별 세로 합계) */
 #tab-visits .vs-hours tr.vs-total td{background:#F7FAFE;border-top:2px solid #D5DEEA;border-bottom:0;color:#071C49;font-weight:800}
+/* 2026-12-10 어디서 와서 체험까지 (시간대 표와 같은 틀 · 합계 줄 같은 모양) */
+#tab-visits .vs-funnel{margin-bottom:14px}
+#tab-visits .vs-funnel .vs-hours-wrap table{min-width:640px;table-layout:fixed}
+#tab-visits .vs-funnel th:first-child{width:150px}
+#tab-visits .vs-funnel th{white-space:normal;word-break:keep-all;line-height:1.3}
+#tab-visits .vs-funnel tr.vs-total td{background:#F7FAFE;border-top:2px solid #D5DEEA;border-bottom:0;color:#071C49;font-weight:800}

@@ -417,8 +417,11 @@ button,input,select{font:inherit}
     $('#doneSub').textContent = r.sms ? fmtPhone(phone)+'로도 보냈어요' : '문자가 늦을 수 있어요. 키를 꼭 적어 두세요.';
     $('#formView').hidden=true; $('#doneView').hidden=false; $('#st2').classList.add('on');
     window.scrollTo(0,0);
+
+    try { if (window.nlVisit) window.nlVisit('trial-done'); } catch (e) {}
   }
 })();
 </script>
+<script src="nl-visit.js" defer></script>
 </body>
 </html>
