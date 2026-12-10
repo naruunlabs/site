@@ -85,3 +85,13 @@
 #tab-visits .vs-funnel th:first-child{width:150px}
 #tab-visits .vs-funnel th{white-space:normal;word-break:keep-all;line-height:1.3}
 #tab-visits .vs-funnel tr.vs-total td{background:#F7FAFE;border-top:2px solid #D5DEEA;border-bottom:0;color:#071C49;font-weight:800}
+/* 2026-12-10 폰에서 시간대 표 숫자가 사라지던 것
+   ① admin 공통 규칙(900px 이하 'tbody td{background:transparent!important}')이 색칠을 지우고 흰 글씨만 남겼다.
+      칸 색은 --heat 로 받고, 아이디가 붙은 더 센 선택자 + !important 로 다시 칠한다(넓은 화면도 같은 규칙).
+   ② 표가 화면보다 넓어 옆으로 밀면 시간대·경로 이름 칸이 함께 밀려 사라졌다 → 첫 칸을 왼쪽에 붙여 둔다. */
+#tab-visits .vs-hours-wrap td.vs-heat{background:var(--heat,transparent) !important}
+#tab-visits .vs-hours-wrap tr.vs-total td{background:#F7FAFE !important}
+#tab-visits .vs-hours-wrap th:first-child,
+#tab-visits .vs-hours-wrap td:first-child{position:sticky;left:0;z-index:1;background:#fff !important;box-shadow:1px 0 0 #E8EDF3}
+#tab-visits .vs-hours-wrap th:first-child,
+#tab-visits .vs-hours-wrap tr.vs-total td:first-child{background:#F7FAFE !important}

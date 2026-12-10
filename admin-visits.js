@@ -172,7 +172,9 @@ function renderSourceHours(since) {
       var n = cell[b + '|' + c] || 0, m = colMax[c] || 0;
       var a = m ? (0.06 + 0.5 * n / m) : 0;
       return '<td class="vs-n vs-heat' + (n && n === m ? ' vs-peak' : '') + '" data-label="' + vsEsc(label(c)) + '"' +
-        (n ? ' style="background:rgba(7,87,216,' + a.toFixed(2) + ')' + (a > 0.4 ? ';color:#fff' : '') + '"' : '') + '>' + (n ? vsNum(n) : '·') + '</td>';
+        /* 2026-12-10 · 색은 --heat 로 넘긴다. 폰(900px 이하)에선 admin 공통 규칙 'tbody td{background:transparent!important}' 가
+           인라인 배경을 지워 흰 글씨만 남았다(숫자가 사라져 보임). admin-visits.css 가 --heat 를 !important 로 다시 칠한다. */
+        (n ? ' style="--heat:rgba(7,87,216,' + a.toFixed(2) + ')' + (a > 0.4 ? ';color:#fff' : '') + '"' : '') + '>' + (n ? vsNum(n) : '·') + '</td>';
     }).join('') + '<td class="vs-n vs-strong' + (bandSum[b] && bandSum[b] === allMax ? ' vs-peak' : '') + '">' + vsNum(bandSum[b]) + '</td></tr>';
   }).join('') +
     /* 2026-11-26 · 맨 아래 합계 줄 = 경로마다 세로로 더한 값 (오른쪽 끝 = 전체 합계) */
