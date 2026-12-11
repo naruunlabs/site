@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>나른플레이</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Noto+Sans+KR:wght@400;700;900&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:'Noto Sans KR',sans-serif;color:#EAF4F1}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
+#boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 0,#123b3f 0,#0A1628 62%,#050D18 100%)}
+#boot .eb{font-family:'Archivo',sans-serif;font-weight:800;font-size:12px;letter-spacing:.22em;color:#5EEAD4}
+#boot h1{margin:0;font-size:44px;font-weight:900}
+#bootMsg{color:#8399B4;font-size:15px;max-width:560px;text-align:center;line-height:1.6}
+#simBtn{margin-top:8px;background:rgba(12,33,54,.8);color:#EAF4F1;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:10px 22px;font:700 14px 'Noto Sans KR',sans-serif;cursor:pointer}
+#simBtn:hover{border-color:#5EEAD4;color:#5EEAD4}
+#gate{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:6px}
+#gate[hidden]{display:none}
+#gateKey{width:340px;padding:14px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(5,13,24,.8);color:#EAF4F1;font:800 20px 'Archivo','Noto Sans KR',sans-serif;letter-spacing:.06em;text-align:center;text-transform:uppercase}
+#gateKey:focus{outline:none;border-color:#5EEAD4}
+#gateBtn{background:#5EEAD4;color:#05202a;border:0;border-radius:999px;padding:12px 34px;font:900 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+#gateBtn:disabled{opacity:.6;cursor:wait}
+#gateErr{min-height:22px;color:#FCA5A5;font-size:15px;font-weight:700;text-align:center;max-width:520px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<video id="video" playsinline muted></video>
+<div id="boot">
+  <span class="eb">NARUUN PLAY</span>
+  <h1>나른플레이</h1>
+  <div id="bootMsg">준비 중…</div>
+  <div id="gate" hidden>
+    <input id="gateKey" type="text" autocomplete="off" spellcheck="false" placeholder="NPL-XXXX-XXXX" aria-label="라이선스 키">
+    <button id="gateBtn" type="button">인증하기</button>
+    <div id="gateErr" role="alert"></div>
+  </div>
+  <button id="simBtn" type="button" hidden>키보드 시험 모드로 보기</button>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
