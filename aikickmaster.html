@@ -2510,6 +2510,24 @@ body.hud-v21.akm-ui #damagePopup.head{
 }
 .balloon.emoji-target.pop{animation:emojiTargetPop .25s ease forwards !important;}
 .balloon.emoji-target.miss{animation:emojiTargetMiss .22s ease forwards !important;}
+
+@property --life-p{syntax:'<number>';inherits:false;initial-value:1;}
+@property --life-col{syntax:'<color>';inherits:false;initial-value:#5EEAD4;}
+.balloon.emoji-target .life-ring{
+  position:absolute;left:50%;top:50%;
+  width:calc(124px * var(--target-scale,1));height:calc(124px * var(--target-scale,1));
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:-1;
+  background:conic-gradient(var(--life-col) calc(var(--life-p) * 360deg), rgba(255,255,255,.16) 0);
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  animation:lifeRing var(--life-ms,2300ms) linear forwards;
+}
+@keyframes lifeRing{
+  0%{--life-p:1;--life-col:#5EEAD4;}
+  69%{--life-col:#5EEAD4;}
+  70%{--life-col:#EF4444;}
+  100%{--life-p:0;--life-col:#EF4444;}
+}
 @keyframes emojiTargetFloat{
   0%,100%{transform:translate(-50%,-50%) translateY(0) rotate(-2deg);}
   50%{transform:translate(-50%,-50%) translateY(-5px) rotate(2deg);}
@@ -6824,6 +6842,14 @@ function removeBalloonAt(index, opts={}){
     camWrap.appendChild(burst); setTimeout(()=>burst.remove(),460);
   }
 }
+
+function addLifeRing(b, lifeMs){
+  try{
+    const r=document.createElement('i'); r.className='life-ring';
+    r.style.setProperty('--life-ms', lifeMs+'ms');
+    b.appendChild(r);
+  }catch(e){}
+}
 function spawnBalloon(){
   const b=document.createElement('div'); b.className='balloon emoji-target';
   const cfg=diffCfg();
@@ -6837,6 +6863,7 @@ function spawnBalloon(){
   camWrap.appendChild(b); balloons.push(b);
   const lifeMs=cfg.targetLifeMs || 0;
   if(lifeMs>0){
+    addLifeRing(b, lifeMs);
     b._lifeTimer=setTimeout(()=>{
       const idx=balloons.indexOf(b);
       if(idx<0 || !running || currentMode!=='balloon') return;
@@ -8794,6 +8821,7 @@ function spawnBalloon2p(key){
   balloons2p[key].push(b);
   const lifeMs=cfg.targetLifeMs||0;
   if(lifeMs>0){
+    addLifeRing(b, lifeMs);
     b._lifeTimer=setTimeout(()=>{
       const idx=balloons2p[key].indexOf(b);
       if(idx<0 || !running || currentMode!=='balloon') return;
@@ -10864,7 +10892,7 @@ const _AKM_CACHE_DAYS  = 7;
 const _AKM_TRIAL_CACHE_DAYS = 1;   
 const _AKM_FETCH_TIMEOUT_MS = 8 * 1000;   
 
-const _AKM_VERSION     = '3.5.13';   
+const _AKM_VERSION     = '3.5.14';   
 try{ window.__NL_VER = _AKM_VERSION; }catch(e){}   
 
 let _akmFailCount = 0;
