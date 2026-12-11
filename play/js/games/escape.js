@@ -9,6 +9,9 @@ const WIN_PRE = 0.3, WIN_POST = 0.1;
 const Z = 5, F = 1.5;
 const COL = { log: '#F59E0B', birds: '#C084FC', rock: '#94A3B8', gem: '#F472B6' };
 const SAY = { log: '점프!', birds: '숙여!', gem: '보석!' };
+const RUN_FULL = 3.0;
+const RUN_PTS = 1.0;
+const START_CUE = 2.0;
 
 export default {
   id: 'escape', en: 'JUNGLE ESCAPE', name: '정글 탈출', how: '통나무는 점프 · 새는 숙이기 · 바위는 옆으로', tint: '#14532D',
@@ -16,9 +19,9 @@ export default {
   create(env) {
     const two = env.slots.length === 2;
     const S = {};
-    for (const s of env.slots) S[s] = { hearts: 3, score: 0, out: false, obs: [], dodged: 0, gems: 0, hitT: 0 };
+    for (const s of env.slots) S[s] = { hearts: 3, score: 0, out: false, obs: [], dodged: 0, gems: 0, hitT: 0, run: 0, runAcc: 0, runPts: 0, scroll: 0 };
     const pops = new Pops(), fx = new FX(), shards = new Shards();
-    let el = 0, next = 1.6, last = null;
+    let el = 0, next = 2.4, last = null;
     const self = { done: false, S };
 
     function pickType() {
@@ -91,6 +94,12 @@ export default {
         if (st.out) { st.obs.length = 0; continue; }
         if (!env.present(s)) continue;
         const m = env.map(s), f = m.f;
+
+        const cad = f.cadence || 0;
+        st.run += (clamp(cad / RUN_FULL, 0, 1) - st.run) * Math.min(1, dt * 3);
+        st.scroll += dt * Z / lerp(2.4, 1.6, el / DUR);
+        st.runAcc += dt * RUN_PTS * st.run;
+        if (st.runAcc >= 1) { st.runAcc -= 1; st.runPts++; st.score++; }
         for (const o of st.obs) {
           o.t -= dt;
           if (o.gone) { o.gone += dt; continue; }
@@ -165,7 +174,7 @@ export default {
       g.restore();
     }
 
-    function drawPath(g, L, V, yb) {
+    function drawPath(g, L, V, yb, sc) {
       const bw = L.w * 0.46;
       g.beginPath(); g.moveTo(V.x - 18, V.y); g.lineTo(V.x + 18, V.y); g.lineTo(V.x + bw, yb); g.lineTo(V.x - bw, yb); g.closePath();
       const pg = g.createLinearGradient(0, V.y, 0, yb); pg.addColorStop(0, 'rgba(74,222,128,.03)'); pg.addColorStop(1, 'rgba(120,80,30,.22)');
@@ -174,14 +183,14 @@ export default {
       g.beginPath(); g.moveTo(V.x - 18, V.y); g.lineTo(V.x - bw, yb); g.moveTo(V.x + 18, V.y); g.lineTo(V.x + bw, yb); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; g.beginPath();
       for (let n = 0; n < 12; n++) {
-        const z = ((n * 0.8 - el * 2.2) % 9.6 + 9.6) % 9.6, k = F / (z + F);
+        const z = ((n * 0.8 - sc) % 9.6 + 9.6) % 9.6, k = F / (z + F);
         const y = V.y + (yb - V.y) * k, hw = 18 + (bw - 18) * k;
         g.moveTo(V.x - hw, y); g.lineTo(V.x + hw, y);
       }
       g.stroke();
 
       for (let n = 0; n < 6; n++) {
-        const z = ((n * 1.6 - el * 2.2) % 9.6 + 9.6) % 9.6, k = F / (z + F);
+        const z = ((n * 1.6 - sc) % 9.6 + 9.6) % 9.6, k = F / (z + F);
         const y = V.y + (yb - V.y) * k, hw = 18 + (bw - 18) * k, r = 46 * k;
         for (const sd of [-1, 1]) {
           const x = V.x + sd * (hw + r * 1.2);
@@ -200,7 +209,7 @@ export default {
         const m = env.present(s) ? env.map(s) : null;
         const V = { x: L.x + L.w / 2, y: 190 };
         const yb = m ? m.base.hipY + 1.85 * m.base.torso : 640;
-        drawPath(g, L, V, Math.min(L.y + L.h, yb + 60));
+        drawPath(g, L, V, Math.min(L.y + L.h, yb + 60), st.scroll);
 
         const list = [...st.obs].filter(o => !o.gone).sort((a, b) => b.t - a.t);
         let warn = null;
@@ -232,6 +241,24 @@ export default {
             tag(g, w, hipX, m.base.shY - 1.35 * T, col, { size: Math.round(30 * k), align: 'center' });
           }
         } else txt(g, '발판 위로 돌아와 주세요', L.x + L.w / 2, L.y + L.h / 2, { size: 28, color: C.muted, align: 'center' });
+
+        if (!st.out) {
+          const gx = L.x + 24, gy = 114, gw = 230;
+          glass(g, gx, gy, gw, 52, 12, 'rgba(5,13,24,.72)');
+          txt(g, 'RUN', gx + 16, gy + 27, { size: 15, w: 800, num: true, color: '#4ADE80', base: 'middle', ls: 1.5 });
+          g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(gx + 62, gy + 21, 110, 12);
+          const rg = g.createLinearGradient(gx + 62, 0, gx + 172, 0); rg.addColorStop(0, '#22C55E'); rg.addColorStop(1, '#BEF264');
+          g.fillStyle = rg; g.fillRect(gx + 62, gy + 21, 110 * st.run, 12);
+          txt(g, '+' + st.runPts, gx + gw - 14, gy + 27, { size: 22, w: 800, num: true, align: 'right', base: 'middle', color: st.run > 0.15 ? '#BEF264' : C.muted });
+        }
+
+        if (el < START_CUE && !st.out) {
+          const p = el / START_CUE, a = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25, k = p < 0.15 ? 0.6 + 0.4 * p / 0.15 : 1 + 0.05 * Math.sin(el * 12);
+          g.save(); g.globalAlpha = a;
+          txt(g, '달려라!', L.x + L.w / 2, 300, { size: Math.round((two ? 84 : 120) * k), w: 900, color: '#4ADE80', align: 'center', base: 'middle' });
+          txt(g, '제자리에서 달리며 피해요', L.x + L.w / 2, 380, { size: two ? 24 : 30, w: 800, color: C.ink, align: 'center', base: 'middle' });
+          g.restore();
+        }
         if (st.out) {
           g.fillStyle = 'rgba(5,13,24,.6)'; g.fillRect(L.x, L.y, L.w, L.h);
           txt(g, 'OUT', L.x + L.w / 2, 340, { size: 96, w: 900, num: true, color: C.miss, align: 'center' });
@@ -255,15 +282,15 @@ export default {
       eb(g, 'JUNGLE ESCAPE', 640, 46, 'center', '#4ADE80');
       txt(g, fmtTime(DUR - el), 640, 86, { size: 38, w: 800, num: true, align: 'center' });
       helpRow(g, two
-        ? [['통나무 ', '점프'], ['새 떼 ', '숙이기'], ['보석 ', '+3'], ['하트 3개 · ', '60초']]
-        : [['통나무 ', '점프'], ['새 떼 ', '숙이기'], ['바위 ', '옆으로 한 걸음'], ['보석 ', '+3'], ['하트 3개 · ', '60초']], 652);
+        ? [['통나무 ', '점프'], ['새 떼 ', '숙이기'], ['보석 ', '+3'], ['달리면 ', '덤 점수']]
+        : [['통나무 ', '점프'], ['새 떼 ', '숙이기'], ['바위 ', '옆으로 한 걸음'], ['보석 ', '+3'], ['달리면 ', '덤 점수']], 652);
     };
 
     self.result = () => {
       const cards = {}, record = {};
       for (const s of env.slots) {
         const st = S[s];
-        cards[s] = { big: String(st.score), unit: '점', stars: st.score >= 40 ? 3 : st.score >= 25 ? 2 : st.score >= 10 ? 1 : 0, rows: [['남은 하트', st.out ? 'OUT' : st.hearts], ['피한 것', st.dodged], ['보석', st.gems]] };
+        cards[s] = { big: String(st.score), unit: '점', stars: st.score >= 60 ? 3 : st.score >= 40 ? 2 : st.score >= 20 ? 1 : 0, rows: [['남은 하트', st.out ? 'OUT' : st.hearts], ['피한 것', st.dodged], ['보석', st.gems], ['달리기 점수', st.runPts]] };
         record[s] = { score: st.score, text: String(st.score) };
       }
       let winner = null;
