@@ -1,7 +1,7 @@
 
 
 import { Camera, Tracker, Sim, mapPlayer, CAM_W, CAM_H } from './pose.js';
-import { C, CAM, PCOL, PNAME, PSHORT, W, H, bg, glass, txt, eb, ring, rr, skeleton, measure, tag, clamp, dist } from './ui.js';
+import { C, CAM, PCOL, PNAME, PSHORT, W, H, bg, glass, txt, eb, ring, rr, skeleton, measure, tag, clamp, dist, FX, Shards } from './ui.js';
 import { drawScene } from './scenes.js';
 import { unlock, snd } from './sound.js';
 import Break from './games/break.js';
@@ -18,7 +18,7 @@ const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace];
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const RESULT_S = 5;
 
 const Q = new URLSearchParams(location.search);
@@ -256,7 +256,9 @@ function wrap(s, size, maxW) {
 const DRAG = { GRAB_S: 0.3, STILL: 0.18, HSTEP: 0.95, OUT_S: 0.25, TOP: 0.6, BOTTOM: 1.3, SIDE: 2.4, START_S: 1.0, UP: 0.3 };
 const NG = GAMES.length;
 const wrapI = i => ((i % NG) + NG) % NG;
-const dp = { ph: 'none', armT: 0, ax: 0, ay: 0, lx: 0, ly: 0, outT: 0, pos: 0, shown: 0, snap: null, lastR: 0, tx: null, ty: null, upT: 0, mouse: null };
+const dp = { ph: 'none', armT: 0, ax: 0, ay: 0, lx: 0, ly: 0, outT: 0, pos: 0, shown: 0, snap: null, lastR: 0, tx: null, ty: null, upT: 0, mouse: null, selT: -9 };
+
+const selFx = new FX(), selShards = new Shards();
 window.NP.pick = dp;
 const pickIdx = () => wrapI(Math.round(dp.shown));
 function pickReset() { dp.ph = 'none'; dp.snap = null; dp.tx = null; dp.upT = 0; dp.mouse = null; }
@@ -303,8 +305,14 @@ function pickUpdate(dt, t) {
 
   if (dp.ph !== 'grab' && dp.snap != null && !dp.mouse) {
     dp.pos += (dp.snap - dp.pos) * Math.min(1, dt * 11);
-    if (Math.abs(dp.snap - dp.pos) < 0.003) { dp.pos = dp.snap = wrapI(dp.snap); dp.shown = dp.pos; dp.snap = null; snd.ok(); }
+    if (Math.abs(dp.snap - dp.pos) < 0.003) {
+      dp.pos = dp.snap = wrapI(dp.snap); dp.shown = dp.pos; dp.snap = null; snd.select();
+      dp.selT = t;
+      selFx.wave(640, CY, 330, C.lime, 0.55, 16); selFx.wave(640, CY, 240, '#FFFFFF', 0.45, 8); selFx.glow(640, CY, 300, C.lit, 0.4);
+      selShards.burst(640, CY - 120, [C.lime, C.lit, '#FACC15', '#FFFFFF'], 30, 620, 1);
+    }
   }
+  selFx.update(dt); selShards.update(dt);
   const r = Math.round(dp.pos); if (r !== dp.lastR) { dp.lastR = r; snd.tick(); }
   dp.shown += (dp.pos - dp.shown) * Math.min(1, dt * 14);
 
@@ -364,8 +372,21 @@ function drawSelect(t) {
     const p = cardPos(d);
     if (p.a <= 0.01) continue;
     g.save(); g.globalAlpha = p.a;
-    g.translate(p.x, CY); g.scale(p.s * (held && i === c ? 1.04 : 1), p.s); g.translate(-90, -210);
+    const sp = app.t - dp.selT, pulse = i === c && sp < 0.4 ? 1 + 0.14 * Math.sin(Math.PI * sp / 0.4) : 1;
+    g.translate(p.x, CY); g.scale(p.s * (held && i === c ? 1.04 : 1) * pulse, p.s * pulse); g.translate(-90, -210);
     drawCard(G, i, held && i === c, i === c && Math.abs(d) < 0.5);
+    g.restore();
+  }
+  selFx.drawGlow(g); selFx.drawWaves(g); selShards.draw(g);
+  const since = app.t - dp.selT;
+  if (since < 1.6 && dp.ph !== 'grab') {
+    const p = cardPos(0), a = since < 1.2 ? 1 : 1 - (since - 1.2) / 0.4;
+    const k = since < 0.2 ? 1 + 0.5 * Math.sin(Math.PI * since / 0.2) : 1;
+    g.save(); g.globalAlpha = a;
+    const lab = '✓ ' + GAMES[pickIdx()].name + ' 선택!', sz = Math.round(30 * k), w = measure(g, lab, sz) + 44;
+    const ly = CY - 210 * p.s + 24;
+    rr(g, 640 - w / 2, ly, w, sz + 26, 999); g.fillStyle = C.lime; g.fill();
+    txt(g, lab, 640, ly + (sz + 26) / 2 + 1, { size: sz, color: '#05202a', align: 'center', base: 'middle' });
     g.restore();
   }
 
@@ -569,8 +590,8 @@ const isFull = () => !!document.fullscreenElement;
 function enterFull() { if (!isFull()) document.documentElement.requestFullscreen?.().catch(() => {}); }
 let fsAuto = true;
 function autoFull() { if (fsAuto) { fsAuto = false; enterFull(); } }
-addEventListener('pointerdown', autoFull, true);
-addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'F11') autoFull(); }, true);
+addEventListener('pointerdown', () => { unlock(); autoFull(); }, true);
+addEventListener('keydown', e => { unlock(); if (e.key !== 'Escape' && e.key !== 'F11') autoFull(); }, true);
 let fsIdle = 0;
 function fsShow() {
   fsBtn.hidden = isFull(); document.body.classList.remove('idle');

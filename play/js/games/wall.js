@@ -5,11 +5,11 @@ import { C, PCOL, base, glass, txt, eb, tag, ring, skeleton, hudBar, laneBg, rr,
 const DIFF = {
   TOL: 34,
   RATIO: 0.7,
-  JUDGE: 1.0,
-  TRAVEL: 2.8,
+  JUDGE: 0.6,
+  TRAVEL: 2.0,
   FAST_FROM: 6,
-  TRAVEL_FAST: 2.3,
-  GAP: 0.9
+  TRAVEL_FAST: 1.6,
+  GAP: 0.7
 };
 const N = 10;
 
@@ -94,7 +94,7 @@ const LINES = [['ls', 'le'], ['le', 'lw'], ['rs', 're'], ['re', 'rw'], ['ls', 'r
 
 export default {
   id: 'wall', en: 'WALL', name: '벽 통과', how: '벽 구멍 모양대로 자세 잡기', tint: '#1F4A24',
-  hint: '벽 10장 · 구멍 모양대로 스트레칭 자세 · 벽이 올 때 1초 버티기',
+  hint: '벽 10장 · 구멍 모양대로 스트레칭 자세 · 벽이 닿을 때까지 버티기',
   create(env) {
     const order = [POSES[0]];
     while (order.length < N) {
@@ -185,8 +185,9 @@ export default {
         og.translate(ccx, ccy); og.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); og.translate(-ccx, -ccy);
         const wx = L.x + 30, wy = 112, ww = L.w - 60, wh = L.h - 180;
         og.beginPath(); og.roundRect(wx, wy, ww, wh, 18);
-        og.fillStyle = failed ? 'rgba(239,68,68,.55)' : passed ? 'rgba(163,230,53,.5)' : 'rgba(20,184,166,.5)'; og.fill();
-        og.save(); og.clip(); og.strokeStyle = 'rgba(255,255,255,.14)'; og.lineWidth = 2;
+
+        og.fillStyle = failed ? 'rgba(185,28,28,.88)' : passed ? 'rgba(77,124,15,.88)' : 'rgba(15,118,110,.88)'; og.fill();
+        og.save(); og.clip(); og.strokeStyle = 'rgba(255,255,255,.22)'; og.lineWidth = 2;
         for (let yy = wy + 40, r = 0; yy < wy + wh; yy += 40, r++) { og.beginPath(); og.moveTo(wx, yy); og.lineTo(wx + ww, yy); og.stroke(); for (let xx = wx + (r % 2 ? 40 : 0); xx < wx + ww; xx += 80) { og.beginPath(); og.moveTo(xx, yy - 40); og.lineTo(xx, yy); og.stroke(); } }
         og.restore();
         og.strokeStyle = col; og.lineWidth = 6; og.beginPath(); og.roundRect(wx, wy, ww, wh, 18); og.stroke();
@@ -242,7 +243,7 @@ export default {
         txt(g, nm, x + w / 2, 671, { size: 18, w: 700, align: 'center', base: 'middle' });
         x += w + 8;
       }
-      txt(g, '벽이 올 때 1초 버티기', 1232, 671, { size: 18, w: 700, color: C.muted, align: 'right', base: 'middle' });
+      txt(g, '벽이 닿을 때까지 버티기', 1232, 671, { size: 18, w: 700, color: C.muted, align: 'right', base: 'middle' });
     };
 
     self.result = () => {
