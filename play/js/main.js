@@ -18,8 +18,12 @@ const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace];
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 const RESULT_S = 5;
+const SPIN_S = 2.6;
+
+const CARD_COL = { break: '#FF8A1F', jumprace: '#FACC15', wall: '#2DD4BF', speedkick: '#A78BFA', fight: '#F472B6', race: '#4ADE80', dodge: '#DF33EB' };
+const colOf = G => CARD_COL[G.id] || C.lit;
 
 const Q = new URLSearchParams(location.search);
 
@@ -43,10 +47,11 @@ const tracker = new Tracker();
 let cam = null, sim = null;
 const app = {
   state: 'boot', t: 0, st: 0, game: null, gi: -1, slots: [], result: null,
-  hover: { i: -1, t: 0 }, lock: false, presentT: 0, absentT: 0, active: 0, help: false, mouse: null, fps: 60
+  hover: { i: -1, t: 0 }, lock: false, presentT: 0, absentT: 0, active: 0, help: false, mouse: null, fps: 60, spinT: 0
 };
 function go(s) {
   app.state = s; app.st = app.t;
+  if (s === 'attract') { app.spinT = 0; pickReset(); dp.pos = Math.round(dp.pos); }
   if (s !== 'count' && s !== 'play') tracker.unlock();
 }
 window.NP = { app, tracker };
@@ -82,6 +87,10 @@ function startGame(i) {
 function update(dt, t) {
   const slots = tracker.slots();
   if (app.state === 'attract') {
+    app.spinT += dt;
+    if (app.spinT > SPIN_S) { app.spinT = 0; dp.pos = Math.round(dp.pos) + 1; }
+    dp.shown += (dp.pos - dp.shown) * Math.min(1, dt * 4);
+    selFx.update(dt); selShards.update(dt);
     if (app.lock) {
       if (!slots.length) { app.absentT += dt; if (app.absentT > 1) app.lock = false; } else app.absentT = 0;
       for (const s of slots) { const P = tracker.pl[s].P; if (P[15].y < P[0].y || P[16].y < P[0].y) app.lock = false; }
@@ -132,8 +141,7 @@ function draw(t) {
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
   CAM.on = drawCam();
   if (app.state === 'boot') bg(g, 'flow');
-  else if (app.state === 'attract') drawAttract(t);
-  else if (app.state === 'select') drawSelect(t);
+  else if (app.state === 'attract' || app.state === 'select') drawSelect(t);
   else if (app.state === 'count') { app.game.draw(g, t); drawCount(t); }
   else if (app.state === 'play') app.game.draw(g, t);
   else if (app.state === 'result') drawResult(t);
@@ -171,49 +179,6 @@ function standCheck(s) {
   if (vis(0) < 0.5 || P[0].y < 10) return ['뒤로 조금 · 머리까지 보이게', C.amber];
   if (pl.torso < 60) return ['앞으로 조금 와 주세요', C.amber];
   return ['잘 서 있어요', C.lime];
-}
-function drawAttract(t) {
-  bg(g, 'flow');
-  liveSkeletons(CAM.on ? 0.95 : 0.5, 5);
-
-  const partial = !tracker.slots().length && tracker.raw && tracker.raw.length && app.t - tracker.rawT < 0.5;
-  if (partial) for (const L of tracker.raw) skeleton(g, L, C.muted, { w: 4, alpha: 0.7, head: false });
-  titleBlock();
-
-  eb(g, 'STEP ON THE PAD', 1220, 60, 'right');
-  txt(g, '발판 위에 서 보세요', 1220, 112, { size: 48, align: 'right' });
-  if (app.lock) { const w = measure(g, '손을 머리 위로 들면 시작', 20) + 32; tag(g, '손을 머리 위로 들면 시작', 1220 - w, 128, C.lime, { size: 20 }); }
-  else txt(g, '혼자 서면 1인 게임 · 둘이 서면 자동으로 대결', 1220, 152, { size: 20, w: 700, color: C.muted, align: 'right' });
-
-  glass(g, 950, 196, 270, 376, 18, 'rgba(12,33,54,.72)');
-  eb(g, "TODAY'S BEST", 974, 234);
-  txt(g, '오늘의 최고 기록', 974, 266, { size: 22 });
-  const best = loadBest();
-  GAMES.forEach((G, i) => {
-    const y = 306 + i * 42, b = best[G.id];
-    g.beginPath(); g.arc(988, y, 14, 0, Math.PI * 2); g.fillStyle = 'rgba(94,234,212,.1)'; g.fill(); g.strokeStyle = 'rgba(94,234,212,.5)'; g.lineWidth = 1.5; g.stroke();
-    txt(g, b ? b.animal[0] : '·', 988, y + 1, { size: 14, color: b ? C.lit : C.muted, align: 'center', base: 'middle' });
-    txt(g, G.name, 1010, y + 1, { size: 17, w: 700, base: 'middle' });
-    txt(g, b ? b.text : '—', 1200, y + 1, { size: 20, w: 800, num: true, align: 'right', base: 'middle', color: b ? C.ink : C.muted });
-  });
-  txt(g, '이름 대신 동물 아이콘으로 표시', 974, 556, { size: 13, w: 700, color: C.muted });
-
-  const slots = tracker.slots();
-  ['p1', 'p2'].forEach((s, i) => {
-    const on = slots.includes(s), x = i ? 830 : 60, y = 596, w = 390, h = 84;
-    glass(g, x, y, w, h, 16, on ? 'rgba(12,33,54,.86)' : 'rgba(5,13,24,.6)', on ? PCOL[s] : C.line);
-    if (on) { rr(g, x, y, w, h, 16); g.strokeStyle = PCOL[s]; g.lineWidth = 2.5; g.stroke(); }
-    const cx = x + 44, cy = y + h / 2;
-    g.beginPath(); g.arc(cx, cy, 24, 0, Math.PI * 2);
-    g.setLineDash(on ? [] : [5, 6]); g.strokeStyle = on ? PCOL[s] : 'rgba(255,255,255,.3)'; g.lineWidth = 2.5; g.stroke(); g.setLineDash([]);
-    if (on && !app.lock) ring(g, cx, cy, 30, app.presentT / 1.2, C.lit, 3);
-    txt(g, PSHORT[s], cx, cy + 1, { size: 16, w: 800, num: true, color: on ? PCOL[s] : C.muted, align: 'center', base: 'middle' });
-    txt(g, PNAME[s], x + 86, y + 34, { size: 17, w: 800, num: true, color: on ? PCOL[s] : C.muted, ls: 2 });
-    const chk = on ? standCheck(s) : null;
-    const far = !on && !i && partial;
-    txt(g, chk ? chk[0] : far ? '뒤로 2~3걸음 · 발끝까지 보이게' : (i ? '오른쪽에 서면 2인 대결' : '왼쪽 또는 가운데에 서 주세요'), x + 86, y + 64, { size: 20, w: 800, color: chk ? chk[1] : far ? C.amber : C.muted });
-  });
-  if (!CAM.on && !sim) txt(g, '카메라 화면을 기다리는 중…', 640, 360, { size: 22, w: 700, color: C.muted, align: 'center' });
 }
 
 function clip(s, size, maxW) {
@@ -308,8 +273,9 @@ function pickUpdate(dt, t) {
     if (Math.abs(dp.snap - dp.pos) < 0.003) {
       dp.pos = dp.snap = wrapI(dp.snap); dp.shown = dp.pos; dp.snap = null; snd.select();
       dp.selT = t;
-      selFx.wave(640, CY, 330, C.lime, 0.55, 16); selFx.wave(640, CY, 240, '#FFFFFF', 0.45, 8); selFx.glow(640, CY, 300, C.lit, 0.4);
-      selShards.burst(640, CY - 120, [C.lime, C.lit, '#FACC15', '#FFFFFF'], 30, 620, 1);
+      const sc = colOf(GAMES[pickIdx()]);
+      selFx.wave(640, CY, 300, sc, 0.55, 16); selFx.wave(640, CY, 220, '#FFFFFF', 0.45, 8); selFx.glow(640, CY, 260, sc, 0.4);
+      selShards.burst(640, CY - 60, [sc, sc, '#FFFFFF', C.lime], 30, 620, 1);
     }
   }
   selFx.update(dt); selShards.update(dt);
@@ -323,34 +289,48 @@ function pickUpdate(dt, t) {
   return false;
 }
 
+const CW = 380, CH = 200;
 function drawCard(G, i, held, center) {
-  const r = { x: 0, y: 0, w: 180, h: 420 };
+  const r = { x: 0, y: 0, w: CW, h: CH }, col = colOf(G);
   g.save();
-  if (held || center) { g.shadowColor = held ? 'rgba(94,234,212,.6)' : 'rgba(94,234,212,.3)'; g.shadowBlur = held ? 48 : 30; }
-  rr(g, r.x, r.y, r.w, r.h, 18);
-  g.fillStyle = center ? 'rgba(12,33,54,.92)' : (CAM.on ? 'rgba(12,33,54,.62)' : 'rgba(12,33,54,.86)'); g.fill();
+  g.shadowColor = col; g.shadowBlur = held ? 50 : center ? 30 : 0;
+  rr(g, r.x, r.y, r.w, r.h, 20);
+  g.fillStyle = center ? 'rgba(10,24,40,.88)' : (CAM.on ? 'rgba(10,24,40,.62)' : 'rgba(10,24,40,.86)'); g.fill();
   g.restore();
-  g.save(); rr(g, r.x, r.y, r.w, r.h, 18); g.clip();
-  const lg = g.createLinearGradient(0, r.y, 0, r.y + 280);
-  lg.addColorStop(0, G.tint); lg.addColorStop(1, G.tint + '00');
-  g.fillStyle = lg; g.fillRect(r.x, r.y, r.w, 280);
-  drawScene(g, G.id, r.x, r.y + 12);
+  g.save(); rr(g, r.x, r.y, r.w, r.h, 20); g.clip();
+  const lg = g.createLinearGradient(0, 0, 230, 0);
+  lg.addColorStop(0, col + (center ? '55' : '33')); lg.addColorStop(1, col + '00');
+  g.fillStyle = lg; g.fillRect(0, 0, 230, r.h);
+  g.fillStyle = col; g.fillRect(0, 0, 8, r.h);
+  drawScene(g, G.id, 14, 6, col, 0.74);
   g.restore();
-  rr(g, r.x, r.y, r.w, r.h, 18); g.strokeStyle = held ? '#E9FDFF' : center ? C.lit : C.line; g.lineWidth = held ? 3.5 : center ? 2.5 : 1.5; g.stroke();
-  txt(g, '0' + (i + 1), r.x + 18, r.y + 32, { size: 14, w: 800, num: true, color: C.muted });
-  eb(g, G.en, r.x + 20, r.y + 290);
-  txt(g, G.name, r.x + 20, r.y + 326, { size: 28 });
-  wrap(G.how, 18, r.w - 40).forEach((ln, k) => txt(g, ln, r.x + 20, r.y + 358 + k * 24, { size: 18, w: 700, color: C.muted }));
+  rr(g, r.x, r.y, r.w, r.h, 20); g.strokeStyle = held ? '#FFFFFF' : center ? col : col + '88'; g.lineWidth = held ? 4 : center ? 3 : 1.5; g.stroke();
+  const tx = 160;
+  eb(g, G.en, tx, 50);
+  txt(g, G.name, tx, 96, { size: 36, color: center ? '#FFFFFF' : C.ink });
+  wrap(G.how, 17, r.w - tx - 18).forEach((ln, k) => txt(g, ln, tx, 132 + k * 23, { size: 17, w: 700, color: C.muted }));
+  txt(g, '0' + (i + 1), r.w - 18, r.h - 16, { size: 14, w: 800, num: true, color: col, align: 'right' });
 }
-const CY = 392, CS = 1.12;
-const cardPos = d => { const ad = Math.abs(d); return { x: 640 + Math.sign(d) * (Math.min(1, ad) * 250 + Math.max(0, ad - 1) * 180), s: CS - 0.27 * Math.min(1, ad) - 0.15 * Math.max(0, Math.min(1, ad - 1)), a: Math.max(0, 1 - 0.3 * ad - 0.3 * Math.max(0, ad - 1)) }; };
+const CY = 380, CS = 1.0;
+const cardPos = d => { const ad = Math.abs(d); return { x: 640 + Math.sign(d) * (Math.min(1, ad) * 400 + Math.max(0, ad - 1) * 220), s: CS - 0.24 * Math.min(1, ad) - 0.15 * Math.max(0, Math.min(1, ad - 1)), a: Math.max(0, 1 - 0.25 * ad - 0.4 * Math.max(0, ad - 1)) }; };
 function drawSelect(t) {
+  const idle = app.state === 'attract';
   bg(g, 'flow');
   if (!CAM.on) liveSkeletons(0.12);
+
+  const partial = !tracker.slots().length && tracker.raw && tracker.raw.length && app.t - tracker.rawT < 0.5;
+  if (partial) for (const L of tracker.raw) skeleton(g, L, C.muted, { w: 4, alpha: 0.7, head: false });
   titleBlock();
-  eb(g, 'SELECT GAME', 1220, 60, 'right');
-  txt(g, '손을 앞으로 내밀어 카드를 잡고 옆으로 밀어요', 1220, 102, { size: 32, align: 'right' });
   const slots = tracker.slots();
+  if (idle) {
+    eb(g, 'STEP ON THE PAD', 1220, 60, 'right');
+    txt(g, '화면 앞에 서 보세요', 1220, 108, { size: 44, align: 'right' });
+    if (!slots.length) txt(g, '혼자 서면 1인 게임 · 둘이 서면 자동으로 대결', 1220, 148, { size: 20, w: 700, color: C.muted, align: 'right' });
+    if (!slots.length) drawBest();
+  } else {
+    eb(g, 'SELECT GAME', 1220, 60, 'right');
+    txt(g, '손을 앞으로 내밀어 카드를 잡고 옆으로 밀어요', 1220, 102, { size: 32, align: 'right' });
+  }
   let bx = 1220;
   const badge = (s, col, filled) => {
     const w = measure(g, s, 18, 700) + (filled ? 32 : 46);
@@ -362,7 +342,7 @@ function drawSelect(t) {
     txt(g, s, bx + (filled ? w / 2 : 30), 139, { size: 18, w: 700, color: filled ? C.lit : C.ink, align: filled ? 'center' : 'left', base: 'middle' });
     bx -= 8;
   };
-  badge(slots.length >= 2 ? '2인 대결' : '1인 게임', null, true);
+  if (slots.length) badge(slots.length >= 2 ? '2인 대결' : '1인 게임', null, true);
   for (const s of [...slots].reverse()) badge(PSHORT[s] + ' 인식', PCOL[s], false);
 
   const c = pickIdx(), held = dp.ph === 'grab' || !!(dp.mouse && dp.mouse.moved);
@@ -373,7 +353,7 @@ function drawSelect(t) {
     if (p.a <= 0.01) continue;
     g.save(); g.globalAlpha = p.a;
     const sp = app.t - dp.selT, pulse = i === c && sp < 0.4 ? 1 + 0.14 * Math.sin(Math.PI * sp / 0.4) : 1;
-    g.translate(p.x, CY); g.scale(p.s * (held && i === c ? 1.04 : 1) * pulse, p.s * pulse); g.translate(-90, -210);
+    g.translate(p.x, CY); g.scale(p.s * (held && i === c ? 1.04 : 1) * pulse, p.s * pulse); g.translate(-CW / 2, -CH / 2);
     drawCard(G, i, held && i === c, i === c && Math.abs(d) < 0.5);
     g.restore();
   }
@@ -384,14 +364,14 @@ function drawSelect(t) {
     const k = since < 0.2 ? 1 + 0.5 * Math.sin(Math.PI * since / 0.2) : 1;
     g.save(); g.globalAlpha = a;
     const lab = '✓ ' + GAMES[pickIdx()].name + ' 선택!', sz = Math.round(30 * k), w = measure(g, lab, sz) + 44;
-    const ly = CY - 210 * p.s + 24;
-    rr(g, 640 - w / 2, ly, w, sz + 26, 999); g.fillStyle = C.lime; g.fill();
+    const ly = CY - CH / 2 * p.s - sz - 40;
+    rr(g, 640 - w / 2, ly, w, sz + 26, 999); g.fillStyle = colOf(GAMES[pickIdx()]); g.fill();
     txt(g, lab, 640, ly + (sz + 26) / 2 + 1, { size: sz, color: '#05202a', align: 'center', base: 'middle' });
     g.restore();
   }
 
   if (dp.upT > 0) {
-    const p = cardPos(0), rx = p.x + 90 * p.s - 34, ry = CY - 210 * p.s + 34;
+    const p = cardPos(0), rx = p.x + CW / 2 * p.s - 34, ry = CY - CH / 2 * p.s + 34;
     ring(g, rx, ry, 24, dp.upT / DRAG.START_S, C.lime, 5);
     txt(g, 'GO', rx, ry + 1, { size: 15, w: 800, num: true, color: C.lime, align: 'center', base: 'middle' });
   }
@@ -425,12 +405,35 @@ function drawSelect(t) {
     g.restore();
   }
 
-  const msg = dp.ph === 'grab' ? '옆으로 밀어서 고르고 · 손을 내리면 놓여요' : '고른 다음 한 손을 머리 위로 들면 시작!';
+  let warn = partial ? '뒤로 2~3걸음 · 발끝까지 보이게' : null;
+  for (const s of slots) { const ck = standCheck(s); if (ck && ck[1] === C.amber) { warn = ck[0]; break; } }
+  const msg = warn ? warn
+    : idle ? (app.lock && slots.length ? '손을 머리 위로 들면 시작' : slots.length ? '잠깐만요 · 인식 중…' : '발판 위에 서면 시작해요')
+    : dp.ph === 'grab' ? '옆으로 밀어서 고르고 · 손을 내리면 놓여요' : '고른 다음 한 손을 머리 위로 들면 시작!';
+  const mc = warn ? C.amber : dp.ph === 'grab' ? C.lit : C.lime;
   const mw = measure(g, msg, 22) + 40;
-  rr(g, 640 - mw / 2, 640, mw, 44, 999); g.fillStyle = 'rgba(5,13,24,.82)'; g.fill(); g.strokeStyle = dp.ph === 'grab' ? C.lit : C.lime; g.lineWidth = 2; g.stroke();
-  txt(g, msg, 640, 663, { size: 22, align: 'center', base: 'middle', color: dp.ph === 'grab' ? C.lit : C.lime });
-  const idle = Math.max(0, 10 - (app.t - app.active));
-  txt(g, Math.ceil(idle) + '초 동안 안 고르면 대기 화면 · 키보드 ← → Enter · 마우스 끌기', 60, 702, { size: 15, w: 700, color: C.muted });
+  rr(g, 640 - mw / 2, 640, mw, 44, 999); g.fillStyle = 'rgba(5,13,24,.82)'; g.fill(); g.strokeStyle = mc; g.lineWidth = 2; g.stroke();
+  txt(g, msg, 640, 663, { size: 22, align: 'center', base: 'middle', color: mc });
+  if (!idle) {
+    const left = Math.max(0, 10 - (app.t - app.active));
+    txt(g, Math.ceil(left) + '초 동안 안 고르면 카드가 다시 혼자 돌아요 · 키보드 ← → Enter · 마우스 끌기', 60, 702, { size: 15, w: 700, color: C.muted });
+  }
+  if (!CAM.on && !sim) txt(g, '카메라 화면을 기다리는 중…', 640, 300, { size: 22, w: 700, color: C.muted, align: 'center' });
+}
+
+function drawBest() {
+  const x = 60, y = 476, w = 300, h = 74 + GAMES.length * 38;
+  glass(g, x, y, w, h, 16, 'rgba(10,24,40,.72)');
+  eb(g, "TODAY'S BEST", x + 22, y + 32);
+  txt(g, '오늘의 최고 기록', x + 22, y + 60, { size: 20 });
+  const best = loadBest();
+  GAMES.forEach((G, i) => {
+    const yy = y + 98 + i * 38, b = best[G.id], col = colOf(G);
+    g.beginPath(); g.arc(x + 36, yy, 13, 0, Math.PI * 2); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+    txt(g, b ? b.animal[0] : '·', x + 36, yy + 1, { size: 14, color: b ? col : C.muted, align: 'center', base: 'middle' });
+    txt(g, G.name, x + 58, yy + 1, { size: 17, w: 700, base: 'middle' });
+    txt(g, b ? b.text : '—', x + w - 22, yy + 1, { size: 19, w: 800, num: true, align: 'right', base: 'middle', color: b ? C.ink : C.muted });
+  });
 }
 function drawCount(t) {
   const left = 3 - (t - app.st);
@@ -572,9 +575,9 @@ const mouseUp = e => {
   if (app.state !== 'select' || !dp.mouse) return;
   const m = dp.mouse; dp.mouse = null;
   if (m.moved) { dp.snap = Math.round(dp.pos); return; }
-  const p = toLogical(e), cp = cardPos(0), half = 90 * cp.s;
-  if (Math.abs(p.x - cp.x) < half && Math.abs(p.y - CY) < 210 * cp.s) { const i = pickIdx(); pickReset(); startGame(i); }
-  else if (Math.abs(p.y - CY) < 210 * cp.s) { dp.snap = Math.round(dp.pos) + (p.x > cp.x ? 1 : -1); app.active = app.t; }
+  const p = toLogical(e), cp = cardPos(0), half = CW / 2 * cp.s;
+  if (Math.abs(p.x - cp.x) < half && Math.abs(p.y - CY) < CH / 2 * cp.s) { const i = pickIdx(); pickReset(); startGame(i); }
+  else if (Math.abs(p.y - CY) < CH / 2 * cp.s) { dp.snap = Math.round(dp.pos) + (p.x > cp.x ? 1 : -1); app.active = app.t; }
 };
 cv.addEventListener('pointerup', mouseUp);
 cv.addEventListener('pointerleave', () => { if (dp.mouse) { dp.mouse = null; dp.snap = Math.round(dp.pos); } });

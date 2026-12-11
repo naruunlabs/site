@@ -66,12 +66,12 @@ const SCENES = {
   }
 };
 
-export function drawScene(g, id, x, y) {
+export function drawScene(g, id, x, y, col = C.lit, s = 1) {
   const f = SCENES[id];
   if (!f) return;
   g.save();
-  g.translate(x, y);
-  g.strokeStyle = C.lit; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.translate(x, y); if (s !== 1) g.scale(s, s);
+  g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
   f(g);
   g.restore();
 }
