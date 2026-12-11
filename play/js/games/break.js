@@ -9,6 +9,19 @@ const HIT_R = 0.10 * CAM_W * CFG.radius;
 const ZONES = { solo: [0.15, 0.85], first: [0.08, 0.42], second: [0.58, 0.92] };
 const TOP = [0.42, 0.82];
 
+const MATS = {
+  brick: { name: '벽돌', bits: ['#B5523B', '#8E3B29', '#D9775C', '#F3C6B4'] },
+  board: { name: '송판', bits: ['#E2B877', '#C48F4A', '#F5DDB0', '#8A5A26'] },
+  tile:  { name: '기와', bits: ['#4B5563', '#6B7280', '#1F2937', '#9CA3AF'] },
+  ice:   { name: '얼음', bits: ['#BAE6FD', '#E0F2FE', '#7DD3FC', '#FFFFFF'] },
+  gold:  { name: '황금 벽돌', bits: ['#FACC15', '#FDE68A', '#CA8A04', '#FFFFFF'] }
+};
+const MAT_IDS = (() => {
+  const q = new URLSearchParams(location.search).get('mat');
+  const ids = q ? q.split(',').filter(k => MATS[k]) : [];
+  return ids.length ? ids : ['board'];
+})();
+
 function footPoint(P, ids) {
   let x = 0, y = 0, n = 0;
   for (const i of ids) { const p = P[i]; if (p) { x += p.x; y += p.y; n++; } }
@@ -21,8 +34,8 @@ function kickFoot(P) {
 }
 
 export default {
-  id: 'break', en: 'BREAK', name: '격파', how: '나타나는 벽돌을 발로 차서 격파', tint: '#145055',
-  hint: '벽돌 1개 = 1점 · 2.3초 안에 차기 · 30초',
+  id: 'break', en: 'BREAK', name: '격파', how: '나타나는 송판을 발로 차서 격파', tint: '#145055',
+  hint: '송판 1장 = 1점 · 2.3초 안에 차기 · 30초',
   create(env) {
     const S = {};
     const zoneOf = s => env.solo ? ZONES.solo : (s === env.slots[0] ? ZONES.first : ZONES.second);
@@ -38,7 +51,7 @@ export default {
 
     function spawn(s) {
       const [a, b] = zoneOf(s);
-      S[s].targets.push({ x: CAM_W * (a + Math.random() * (b - a)), y: CAM_H * (TOP[0] + Math.random() * (TOP[1] - TOP[0])), age: 0, ph: Math.random() * 6 });
+      S[s].targets.push({ x: CAM_W * (a + Math.random() * (b - a)), y: CAM_H * (TOP[0] + Math.random() * (TOP[1] - TOP[0])), age: 0, ph: Math.random() * 6, mat: MAT_IDS[Math.floor(Math.random() * MAT_IDS.length)] });
     }
     for (const s of env.slots) { spawn(s); spawn(s); }
 
@@ -47,11 +60,16 @@ export default {
       st.targets.splice(i, 1);
       st.score++; st.combo++; st.best = Math.max(st.best, st.combo);
       const X = M.x(tg.x), Y = M.y(tg.y);
-      shards.burst(X, Y, C.lit, 12);
-      pops.add('+1', X, Y - 50, C.lit, 38);
-      fx.glow(X, Y, 90, C.lit);
-      if (st.combo > 0 && st.combo % 5 === 0) { fx.edge(env.lane(s), C.lime); env.snd.big(); } else env.snd.hit();
-      st.flash = 0.15;
+
+      shards.burst(X, Y, MATS[tg.mat].bits, 28, 560, 1.4);
+      fx.wave(X, Y, 170, '#FFFFFF', 0.45, 14);
+      fx.wave(X, Y, 120, C.lit, 0.35, 8);
+      fx.glow(X, Y, 170, C.lit);
+      fx.shake(s, 9, 0.28);
+      const five = st.combo > 0 && st.combo % 5 === 0;
+      pops.add(five ? st.combo + ' COMBO!' : '+1', X, Y - 60, five ? C.lime : C.lit, five ? 58 : 64);
+      if (five) { fx.edge(env.lane(s), C.lime); env.snd.big(); } else env.snd.hit();
+      st.flash = 0.2;
       spawn(s);
     }
 
@@ -65,7 +83,7 @@ export default {
           tg.age += dt;
           if (tg.age * 1000 > CFG.lifeMs) {
             st.targets.splice(i, 1); st.combo = 0; st.missed++;
-            const M = toScr(s); pops.add('놓침', M.x(tg.x), M.y(tg.y), C.miss, 28);
+            const M = toScr(s); pops.add('놓침', M.x(tg.x), M.y(tg.y), C.miss, 34); fx.wave(M.x(tg.x), M.y(tg.y), 80, C.miss, 0.35, 6);
             spawn(s);
           }
         }
@@ -80,6 +98,46 @@ export default {
       if (time <= 0) { time = 0; self.done = true; }
     };
 
+    function drawMat(g, mat, w, h, t) {
+      g.shadowColor = '#000'; g.shadowBlur = 14; g.shadowOffsetY = 6;
+      if (mat === 'board') {
+        const lg = g.createLinearGradient(0, -h / 2, 0, h / 2); lg.addColorStop(0, '#F1CF94'); lg.addColorStop(1, '#C8964F');
+        g.fillStyle = lg; g.fillRect(-w / 2, -h / 2, w, h); g.shadowBlur = 0; g.shadowOffsetY = 0;
+        g.strokeStyle = 'rgba(122,74,30,.55)'; g.lineWidth = 1.6;
+        for (let i = 1; i < 5; i++) { const y = -h / 2 + i * h / 5; g.beginPath(); g.moveTo(-w / 2, y); g.bezierCurveTo(-w / 6, y - 4, w / 6, y + 4, w / 2, y - 1); g.stroke(); }
+        g.beginPath(); g.ellipse(w * 0.2, h * 0.08, 7, 4, 0, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,245,225,.85)'; g.lineWidth = 2.5; g.strokeRect(-w / 2, -h / 2, w, h);
+      } else if (mat === 'tile') {
+        for (let i = 0; i < 3; i++) {
+          const y = -h / 2 + i * h * 0.3, hh = h * 0.42;
+          g.beginPath(); g.moveTo(-w / 2, y + hh); g.lineTo(-w / 2, y + hh * 0.35); g.quadraticCurveTo(0, y - hh * 0.35, w / 2, y + hh * 0.35); g.lineTo(w / 2, y + hh); g.quadraticCurveTo(0, y + hh * 0.3, -w / 2, y + hh); g.closePath();
+          g.fillStyle = ['#6B7280', '#4B5563', '#374151'][i]; g.fill(); if (i === 0) { g.shadowBlur = 0; g.shadowOffsetY = 0; }
+          g.strokeStyle = 'rgba(229,231,235,.8)'; g.lineWidth = 2; g.stroke();
+        }
+      } else if (mat === 'ice') {
+        g.fillStyle = 'rgba(186,230,253,.78)'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowBlur = 0; g.shadowOffsetY = 0;
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(-w / 2 + 8, -h / 2 + 6); g.lineTo(-w / 2 + 30, -h / 2 + 6); g.lineTo(-w / 2 + 8, h / 2 - 10); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w * 0.05, -h / 2); g.lineTo(w * 0.15, -h * 0.05); g.lineTo(w * 0.32, h * 0.12); g.stroke();
+        g.strokeStyle = '#E0F2FE'; g.lineWidth = 3; g.strokeRect(-w / 2, -h / 2, w, h);
+      } else if (mat === 'gold') {
+        const lg = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); lg.addColorStop(0, '#FDE68A'); lg.addColorStop(0.5, '#FACC15'); lg.addColorStop(1, '#B45309');
+        g.fillStyle = lg; g.fillRect(-w / 2, -h / 2, w, h); g.shadowBlur = 0; g.shadowOffsetY = 0;
+        const sx = ((t * 1.4) % 2 - 0.5) * w * 1.4;
+        g.save(); g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.clip();
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(sx - 10, -h / 2); g.lineTo(sx + 8, -h / 2); g.lineTo(sx - 12, h / 2); g.lineTo(sx - 30, h / 2); g.closePath(); g.fill(); g.restore();
+        g.strokeStyle = '#FFF7D6'; g.lineWidth = 3; g.strokeRect(-w / 2, -h / 2, w, h);
+      } else {
+        g.fillStyle = '#B5523B'; g.fillRect(-w / 2, -h / 2, w, h);
+        g.shadowBlur = 0; g.shadowOffsetY = 0;
+        g.strokeStyle = 'rgba(255,230,210,.55)'; g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0);
+        g.moveTo(0, -h / 2); g.lineTo(0, 0);
+        g.moveTo(-w / 4, 0); g.lineTo(-w / 4, h / 2); g.moveTo(w / 4, 0); g.lineTo(w / 4, h / 2);
+        g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.strokeRect(-w / 2, -h / 2, w, h);
+      }
+    }
     function drawBrick(g, X, Y, k, tg) {
       const w = 110 * k, h = 58 * k;
       const life = 1 - tg.age * 1000 / CFG.lifeMs;
@@ -90,17 +148,7 @@ export default {
 
       g.beginPath(); g.arc(0, 0, HIT_R * k * 0.78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * life);
       g.strokeStyle = life < 0.3 ? C.miss : 'rgba(94,234,212,.55)'; g.lineWidth = 4; g.stroke();
-
-      g.shadowColor = '#000'; g.shadowBlur = 14; g.shadowOffsetY = 6;
-      g.fillStyle = '#B5523B'; g.fillRect(-w / 2, -h / 2, w, h);
-      g.shadowBlur = 0; g.shadowOffsetY = 0;
-      g.strokeStyle = 'rgba(255,230,210,.55)'; g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0);
-      g.moveTo(0, -h / 2); g.lineTo(0, 0);
-      g.moveTo(-w / 4, 0); g.lineTo(-w / 4, h / 2); g.moveTo(w / 4, 0); g.lineTo(w / 4, h / 2);
-      g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.strokeRect(-w / 2, -h / 2, w, h);
+      drawMat(g, tg.mat, w, h, tg.age + tg.ph);
       g.restore();
     }
 
@@ -120,19 +168,19 @@ export default {
         txt(g, st.combo, L.x + 46, L.y + L.h - 100, { size: 48, w: 800, num: true });
         txt(g, 'COMBO', L.x + 112, L.y + L.h - 104, { size: 14, w: 800, num: true, color: C.muted, ls: 2 });
       }
-      fx.drawGlow(g); fx.drawEdges(g);
+      fx.drawGlow(g); fx.drawWaves(g); fx.drawEdges(g);
       if (env.slots.length === 2) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(639, 0, 2, 720); }
       shards.draw(g); pops.draw(g);
       const sc = {}; for (const s of env.slots) sc[s] = S[s].score;
       hudBar(g, { label: 'BREAK', timer: fmtTime(time), slots: env.slots, scores: sc });
-      pill(g, '벽돌을 발로 차서 깨기 · 2.3초 안에 · 30초', 640, 660);
+      pill(g, '송판을 발로 차서 깨기 · 2.3초 안에 · 30초', 640, 660);
     };
 
     self.result = () => {
       const cards = {}, record = {};
       for (const s of env.slots) {
         const st = S[s];
-        cards[s] = { big: String(st.score), unit: '개', stars: st.score >= 20 ? 3 : st.score >= 12 ? 2 : st.score >= 5 ? 1 : 0, rows: [['최고 연속', st.best], ['놓친 벽돌', st.missed]] };
+        cards[s] = { big: String(st.score), unit: '개', stars: st.score >= 20 ? 3 : st.score >= 12 ? 2 : st.score >= 5 ? 1 : 0, rows: [['최고 연속', st.best], ['놓친 송판', st.missed]] };
         record[s] = { score: st.score, text: st.score + '개' };
       }
       let winner = null;

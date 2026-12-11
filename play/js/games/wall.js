@@ -1,15 +1,15 @@
 
 
-import { C, PCOL, glass, txt, eb, tag, ring, skeleton, hudBar, laneBg, rr, measure, Pops, FX } from '../ui.js';
+import { C, PCOL, base, glass, txt, eb, tag, ring, skeleton, hudBar, laneBg, rr, measure, Pops, Shards, FX } from '../ui.js';
 
 const DIFF = {
   TOL: 34,
   RATIO: 0.7,
   JUDGE: 1.0,
-  TRAVEL: 4.0,
+  TRAVEL: 2.8,
   FAST_FROM: 6,
-  TRAVEL_FAST: 3.2,
-  GAP: 1.2
+  TRAVEL_FAST: 2.3,
+  GAP: 0.9
 };
 const N = 10;
 
@@ -104,13 +104,16 @@ export default {
     const S = {};
     for (const s of env.slots) S[s] = { passed: 0, hist: [], rate: 0, ok: false, streak: 0, best: 0, bad: null, seg: null, matched: false, lastOk: null };
     const travel = () => wi + 1 >= DIFF.FAST_FROM ? DIFF.TRAVEL_FAST : DIFF.TRAVEL;
-    const pops = new Pops(), fx = new FX();
+    const pops = new Pops(), fx = new FX(), shards = new Shards();
+
+    const off = document.createElement('canvas'); off.width = 1280; off.height = 720;
+    const og = off.getContext('2d');
     let wi = 0, wt = 0, phase = 'come';
     const self = { done: false };
     if (env.sim) env.sim.wallPose = order[0].ang;
 
     self.update = (dt) => {
-      wt += dt; pops.update(dt); fx.update(dt);
+      wt += dt; pops.update(dt); fx.update(dt); shards.update(dt);
       const pose = order[wi];
       if (env.sim) env.sim.wallPose = pose.ang;
       if (phase === 'come') {
@@ -130,10 +133,14 @@ export default {
             const h = st.hist.filter(x => wt - x.t <= DIFF.JUDGE);
             st.ok = h.length >= 2 && h.filter(x => x.ok).length / h.length >= DIFF.RATIO;
             st.lastOk = st.ok;
+
+            const L = env.lane(s), cx = L.x + L.w / 2, cy = 330;
             if (st.ok) {
               st.passed++; st.streak++; st.best = Math.max(st.best, st.streak);
-              const L = env.lane(s); pops.add('PASS', L.x + L.w / 2, 210, C.lime, 64); fx.edge(L, C.lime);
-            } else { st.streak = 0; fx.edge(env.lane(s), C.miss); }
+              fx.edge(L, C.lime); fx.wave(cx, cy, 320, C.lime, 0.5, 16); fx.wave(cx, cy, 200, '#FFFFFF', 0.4, 8);
+              shards.burst(cx, cy, [C.lime, C.lit, '#FACC15', '#FFFFFF', C.blue], 40, 700, 1.1);
+              if (st.streak >= 3) pops.add(st.streak + '연속!', cx, 420, C.lime, 44);
+            } else { st.streak = 0; fx.edge(L, C.miss); fx.shake(s, 12, 0.4); fx.wave(cx, cy, 240, C.miss, 0.4, 12); }
           }
           if (env.slots.some(s => S[s].ok)) env.snd.ok();
           if (env.slots.some(s => !S[s].ok)) env.snd.bad();
@@ -147,10 +154,20 @@ export default {
       }
     };
 
+    function drawGuide(g, pose, x, y, ok) {
+      glass(g, x, y, 132, 178, 16, 'rgba(5,13,24,.8)', ok ? C.lime : C.line);
+      eb(g, 'POSE', x + 66, y + 22, 'center');
+      const B = poseBones(pose.ang, x + 66, y + 74, y + 104, 30);
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ok ? C.lime : '#FFFFFF'; g.lineWidth = 7;
+      g.beginPath(); for (const [a, b] of LINES) { g.moveTo(B.P[a].x, B.P[a].y); g.lineTo(B.P[b].x, B.P[b].y); } g.stroke();
+      g.beginPath(); g.arc(B.head.x, B.head.y, B.head.r, 0, Math.PI * 2); g.fillStyle = g.strokeStyle; g.fill();
+      g.restore();
+    }
+
     self.draw = (g) => {
-      g.fillStyle = C.deep; g.fillRect(0, 0, 1280, 720);
+      base(g);
       const pose = order[wi];
-      const k = phase === 'come' ? Math.pow(Math.min(1, wt / travel()), 1.6) : 1;
+      const k = phase === 'come' ? Math.pow(Math.min(1, wt / travel()), 1.3) : 1;
       for (const s of env.slots) {
         const L = env.lane(s), st = S[s];
         g.save(); g.beginPath(); g.rect(L.x, L.y, L.w, L.h); g.clip();
@@ -162,23 +179,29 @@ export default {
         const ccx = L.x + L.w / 2, ccy = (shY + hipY) / 2 + 40;
         const failed = phase === 'show' && !st.lastOk, passed = phase === 'show' ? st.lastOk : st.ok;
         const col = failed ? C.miss : C.lime;
-        g.save();
-        g.translate(ccx, ccy); g.scale(0.22 + 0.78 * k, 0.22 + 0.78 * k); g.translate(-ccx, -ccy);
-        g.globalAlpha = 0.35 + 0.65 * k;
-        const wx = L.x + 40, wy = 120, ww = L.w - 80, wh = L.h - 200;
-        rr(g, wx, wy, ww, wh, 18);
-        g.fillStyle = failed ? 'rgba(239,68,68,.1)' : 'rgba(163,230,53,.08)'; g.fill();
-        g.strokeStyle = col; g.globalAlpha *= 0.85; g.lineWidth = 2.5; g.stroke();
-        g.globalAlpha = 0.35 + 0.65 * k;
+        const o = fx.off(s); g.translate(o.x, o.y);
+
+        og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, 1280, 720);
+        og.translate(ccx, ccy); og.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); og.translate(-ccx, -ccy);
+        const wx = L.x + 30, wy = 112, ww = L.w - 60, wh = L.h - 180;
+        og.beginPath(); og.roundRect(wx, wy, ww, wh, 18);
+        og.fillStyle = failed ? 'rgba(239,68,68,.55)' : passed ? 'rgba(163,230,53,.5)' : 'rgba(20,184,166,.5)'; og.fill();
+        og.save(); og.clip(); og.strokeStyle = 'rgba(255,255,255,.14)'; og.lineWidth = 2;
+        for (let yy = wy + 40, r = 0; yy < wy + wh; yy += 40, r++) { og.beginPath(); og.moveTo(wx, yy); og.lineTo(wx + ww, yy); og.stroke(); for (let xx = wx + (r % 2 ? 40 : 0); xx < wx + ww; xx += 80) { og.beginPath(); og.moveTo(xx, yy - 40); og.lineTo(xx, yy); og.stroke(); } }
+        og.restore();
+        og.strokeStyle = col; og.lineWidth = 6; og.beginPath(); og.roundRect(wx, wy, ww, wh, 18); og.stroke();
         const B = poseBones(pose.ang, cx, shY, hipY, T);
-        g.lineCap = 'round'; g.lineJoin = 'round';
-        for (const [wid, c] of [[T * 0.34 + 6, col], [T * 0.34, 'rgba(5,13,24,.92)']]) {
-          g.strokeStyle = c; g.lineWidth = wid; g.beginPath();
-          for (const [a, b] of LINES) { g.moveTo(B.P[a].x, B.P[a].y); g.lineTo(B.P[b].x, B.P[b].y); }
-          g.stroke();
-          g.beginPath(); g.arc(B.head.x, B.head.y, B.head.r + (wid - T * 0.34) / 2, 0, Math.PI * 2); g.fillStyle = c; g.fill();
-        }
-        g.restore();
+        og.lineCap = 'round'; og.lineJoin = 'round';
+        const HW = T * 0.36;
+        const holePath = (wid, c, mode) => {
+          og.globalCompositeOperation = mode; og.strokeStyle = c; og.fillStyle = c; og.lineWidth = wid; og.beginPath();
+          for (const [a, b] of LINES) { og.moveTo(B.P[a].x, B.P[a].y); og.lineTo(B.P[b].x, B.P[b].y); }
+          og.stroke(); og.beginPath(); og.arc(B.head.x, B.head.y, B.head.r + (wid - HW) / 2, 0, Math.PI * 2); og.fill();
+        };
+        holePath(HW + 16, '#FFFFFF', 'source-over');
+        holePath(HW, '#000', 'destination-out');
+        og.globalCompositeOperation = 'source-over';
+        g.save(); g.globalAlpha = 0.6 + 0.4 * k; g.drawImage(off, 0, 0, 1280, 720); g.restore();
         if (m) {
           skeleton(g, m.P, PCOL[s]);
           if (st.seg && phase === 'come' && !st.matched) {
@@ -195,11 +218,18 @@ export default {
         const good = st.rate >= DIFF.RATIO;
         ring(g, rx, ry, 34, phase === 'show' ? (passed ? 1 : 0) : st.rate, passed || good ? C.lime : C.lit, 5);
         txt(g, phase === 'show' ? (passed ? 'OK' : '—') : Math.round(st.rate * 100) + '%', rx, ry + 1, { size: 24, w: 800, num: true, align: 'center', base: 'middle', color: passed ? C.lime : C.ink });
-        if (phase === 'show') txt(g, st.lastOk ? 'PASS' : 'MISS', L.x + L.w / 2, 250, { size: 72, w: 900, num: true, align: 'center', color: st.lastOk ? C.lime : C.miss });
+        if (phase === 'show') {
+          const pk = wt < 0.2 ? 1 + 0.5 * Math.sin(Math.PI * wt / 0.2) : 1;
+          g.save(); g.font = `900 ${Math.round(110 * pk)}px Archivo, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(5,13,24,.85)'; g.lineWidth = 14; g.strokeText(st.lastOk ? 'PASS' : 'MISS', L.x + L.w / 2, 290);
+          g.fillStyle = st.lastOk ? C.lime : C.miss; g.fillText(st.lastOk ? 'PASS' : 'MISS', L.x + L.w / 2, 290); g.restore();
+        }
         g.restore();
+
+        if (env.slots.length === 1) drawGuide(g, pose, L.x + 24, 120, st.matched);
       }
-      if (env.slots.length === 2) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(639, 0, 2, 720); }
-      fx.drawEdges(g); pops.draw(g);
+      if (env.slots.length === 2) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(639, 0, 2, 720); drawGuide(g, pose, 640 - 66, 150, false); }
+      fx.drawWaves(g); fx.drawEdges(g); shards.draw(g); pops.draw(g);
       const sc = {}; for (const s of env.slots) sc[s] = S[s].passed;
       hudBar(g, { label: 'WALL · ' + (wi + 1) + ' / ' + N, timer: Math.max(0, phase === 'come' ? travel() - wt : 0).toFixed(1), slots: env.slots, scores: sc });
       tag(g, pose.name, 640, 106, C.lime, { size: 26, align: 'center' });

@@ -18,7 +18,8 @@ const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace];
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
+const RESULT_S = 5;
 
 const Q = new URLSearchParams(location.search);
 
@@ -101,7 +102,7 @@ function update(dt, t) {
     if (app.game.done) finish();
     if (!slots.length) { app.absentT += dt; if (app.absentT > 6) go('attract'); } else app.absentT = 0;
   } else if (app.state === 'result') {
-    if (t - app.st > 10) { if (slots.length) { app.active = t; app.hover = { i: -1, t: 0 }; go('select'); } else go('attract'); }
+    if (t - app.st > RESULT_S) { if (slots.length) { app.active = t; app.hover = { i: -1, t: 0 }; go('select'); } else go('attract'); }
   }
 }
 function finish() {
@@ -147,7 +148,11 @@ function drawCam() {
   if (!v || v.readyState < 2 || !v.videoWidth) return false;
   const sc = H / v.videoHeight, w = v.videoWidth * sc, x = (W - w) / 2;
   g.save(); g.translate(x + w, 0); g.scale(-1, 1);
+
+  const b = ZONE.bright || 1;
+  if (b !== 1) g.filter = `brightness(${b}) contrast(1.06) saturate(1.1)`;
   g.drawImage(v, 0, 0, w, H);
+  g.filter = 'none';
   g.restore();
   return true;
 }
@@ -408,7 +413,7 @@ function drawSelect(t) {
 }
 function drawCount(t) {
   const left = 3 - (t - app.st);
-  g.fillStyle = 'rgba(5,13,24,.55)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(5,13,24,.3)'; g.fillRect(0, 0, W, H);
   const G = GAMES[app.gi];
   eb(g, G.en, 640, 222, 'center');
   txt(g, G.name, 640, 284, { size: 52, align: 'center' });
@@ -456,10 +461,10 @@ function drawResult(t) {
       txt(g, val, x + cw - 36, ry + 32, { size: 28, w: 800, num: true, align: 'right' });
     });
   });
-  const left = Math.max(0, 10 - (t - app.st));
-  ring(g, 400, 626, 22, left / 10, C.lit, 4);
+  const left = Math.max(0, RESULT_S - (t - app.st));
+  ring(g, 400, 626, 22, left / RESULT_S, C.lit, 4);
   txt(g, Math.ceil(left), 400, 627, { size: 18, w: 800, num: true, align: 'center', base: 'middle' });
-  txt(g, '초 뒤 대기 화면으로 · 발판 위에 그대로 서 있으면 한 판 더', 436, 627, { size: 20, w: 700, color: C.muted, base: 'middle' });
+  txt(g, '초 뒤 게임 고르기로 · 아무도 없으면 대기 화면', 436, 627, { size: 20, w: 700, color: C.muted, base: 'middle' });
 }
 function drawHelp() {
   glass(g, 130, 110, 1020, 500, 18, 'rgba(5,13,24,.95)');
@@ -471,7 +476,7 @@ function drawHelp() {
     ['P2', 'J·L 옆으로 · I 점프 · K 숙이기 · U 발차기 · O 주먹'],
     ['', 'P 필살기 · ; 달리기 · H 무릎 높이 · M 벽 자세 맞추기'],
     ['사람', '` 키: P1 들어오기/나가기 · Tab: P2 들어오기/나가기 · B: 뒤쪽 구경꾼'],
-    ['화면', '숫자 게임 바로 시작 · Enter 다음 · Esc 대기 · C 구역 점검 · 두 번 클릭 전체 화면'],
+    ['화면', '숫자 게임 바로 시작 · Enter 다음 · Esc 대기 · C 구역 점검(밝기 - =) · 두 번 클릭 전체 화면'],
     ['', 'F1 이 안내 닫기']
   ];
   rows.forEach(([a, b], i) => {
@@ -486,6 +491,8 @@ function zoneKey(e) {
   else if (k === 'ArrowDown') ZONE.footLine = Math.min(CAM_H, ZONE.footLine + 10);
   else if (k === '[') ZONE.minTorso = Math.max(20, ZONE.minTorso - 5);
   else if (k === ']') ZONE.minTorso = Math.min(200, ZONE.minTorso + 5);
+  else if (k === '-') ZONE.bright = Math.max(0.8, Math.round((ZONE.bright - 0.1) * 10) / 10);
+  else if (k === '=' || k === '+') ZONE.bright = Math.min(2.2, Math.round((ZONE.bright + 0.1) * 10) / 10);
   else if (k === '0') { resetZone(); return true; }
   else return false;
   saveZone(); return true;
@@ -508,10 +515,10 @@ function drawZone() {
     tag(g, label, o.hx - w / 2, Math.max(8, hy - 24), o.ok ? C.lime : C.muted, { size: 15 });
     o.ok ? nOk++ : nNo++;
   }
-  glass(g, 20, 20, 560, 150, 14, 'rgba(5,13,24,.92)');
+  glass(g, 20, 20, 660, 150, 14, 'rgba(5,13,24,.92)');
   eb(g, 'ZONE CHECK', 40, 52);
   txt(g, `플레이어 ${nOk}명 · 제외 ${nNo}명` + (tracker.locked ? ` · 판 진행 중(${tracker.locked.length}인 고정)` : ''), 40, 86, { size: 22 });
-  txt(g, `발 기준선 ${ZONE.footLine || '끔'} (↑↓) · 최소 몸통 ${ZONE.minTorso} ([ ]) · 0 처음값`, 40, 118, { size: 16, w: 700, color: C.muted });
+  txt(g, `발 기준선 ${ZONE.footLine || '끔'} (↑↓) · 최소 몸통 ${ZONE.minTorso} ([ ]) · 밝기 ${ZONE.bright.toFixed(1)} (- =) · 0 처음값`, 40, 118, { size: 16, w: 700, color: C.muted });
   txt(g, 'C 키로 닫기 · 값은 이 PC 에 저장됩니다', 40, 146, { size: 15, w: 700, color: C.muted });
 }
 
@@ -556,7 +563,23 @@ cv.addEventListener('pointerdown', e => {
   if (app.state === 'select') { dp.mouse = { x0: p.x, lx: p.x, moved: false }; dp.snap = null; }
   else if (app.state === 'attract') { app.active = app.t; go('select'); }
 });
-cv.addEventListener('dblclick', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); });
+
+const fsBtn = document.getElementById('fsBtn');
+const isFull = () => !!document.fullscreenElement;
+function enterFull() { if (!isFull()) document.documentElement.requestFullscreen?.().catch(() => {}); }
+let fsAuto = true;
+function autoFull() { if (fsAuto) { fsAuto = false; enterFull(); } }
+addEventListener('pointerdown', autoFull, true);
+addEventListener('keydown', e => { if (e.key !== 'Escape' && e.key !== 'F11') autoFull(); }, true);
+let fsIdle = 0;
+function fsShow() {
+  fsBtn.hidden = isFull(); document.body.classList.remove('idle');
+  clearTimeout(fsIdle); fsIdle = setTimeout(() => document.body.classList.add('idle'), 3000);
+}
+fsBtn.onclick = e => { e.stopPropagation(); fsAuto = false; enterFull(); };
+document.addEventListener('fullscreenchange', fsShow);
+addEventListener('pointermove', fsShow); fsShow();
+cv.addEventListener('dblclick', () => { fsAuto = false; if (!isFull()) enterFull(); else document.exitFullscreen?.(); });
 
 const boot = document.getElementById('boot'), bootMsg = document.getElementById('bootMsg');
 function run() {

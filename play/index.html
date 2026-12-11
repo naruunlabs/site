@@ -23,12 +23,17 @@ video{position:fixed;width:1px;height:1px;opacity:0;pointer-events:none}
 #gateKey:focus{outline:none;border-color:#5EEAD4}
 #gateBtn{background:#5EEAD4;color:#05202a;border:0;border-radius:999px;padding:12px 34px;font:900 16px 'Noto Sans KR',sans-serif;cursor:pointer}
 #gateBtn:disabled{opacity:.6;cursor:wait}
+#fsBtn{position:fixed;top:16px;right:16px;z-index:20;background:rgba(5,13,24,.72);color:#EAF4F1;border:1px solid rgba(94,234,212,.6);border-radius:999px;padding:10px 20px;font:800 16px 'Noto Sans KR',sans-serif;cursor:pointer;transition:opacity .4s}
+#fsBtn[hidden]{display:none}
+body.idle #fsBtn{opacity:0}
+body.idle canvas{cursor:none}
 #gateErr{min-height:22px;color:#FCA5A5;font-size:15px;font-weight:700;text-align:center;max-width:520px}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <video id="video" playsinline muted></video>
+<button id="fsBtn" type="button">⛶ 전체 화면</button>
 <div id="boot">
   <span class="eb">NARUUN PLAY</span>
   <h1>나른플레이</h1>

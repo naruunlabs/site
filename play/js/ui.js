@@ -12,9 +12,9 @@ export const PSHORT = { p1: 'P1', p2: 'P2', cpu: 'CPU' };
 
 export const W = 1280, H = 720;
 
-export const CAM = { on: false, veil: 0.5 };
+export const CAM = { on: false, veil: 0.18 };
 export function base(g) {
-  g.fillStyle = CAM.on ? 'rgba(5,13,24,.25)' : C.deep;
+  g.fillStyle = CAM.on ? 'rgba(5,13,24,.08)' : C.deep;
   g.fillRect(0, 0, W, H);
 }
 
@@ -125,10 +125,10 @@ export function bg(g, kind = 'flow') {
   g.fillRect(0, 0, W, H);
   g.restore();
   if (CAM.on) {
-    const t = g.createLinearGradient(0, 0, 0, 220); t.addColorStop(0, 'rgba(5,13,24,.7)'); t.addColorStop(1, 'rgba(5,13,24,0)');
-    g.fillStyle = t; g.fillRect(0, 0, W, 220);
-    const b = g.createLinearGradient(0, H - 170, 0, H); b.addColorStop(0, 'rgba(5,13,24,0)'); b.addColorStop(1, 'rgba(5,13,24,.7)');
-    g.fillStyle = b; g.fillRect(0, H - 170, W, 170);
+    const t = g.createLinearGradient(0, 0, 0, 180); t.addColorStop(0, 'rgba(5,13,24,.55)'); t.addColorStop(1, 'rgba(5,13,24,0)');
+    g.fillStyle = t; g.fillRect(0, 0, W, 180);
+    const b = g.createLinearGradient(0, H - 130, 0, H); b.addColorStop(0, 'rgba(5,13,24,0)'); b.addColorStop(1, 'rgba(5,13,24,.55)');
+    g.fillStyle = b; g.fillRect(0, H - 130, W, 130);
   }
 }
 
@@ -191,59 +191,80 @@ export function hudBar(g, o) {
 export class Pops {
   constructor() { this.a = []; }
   add(text, x, y, color = C.lit, size = 34) { this.a.push({ text, x, y, color, size, t: 0 }); }
-  update(dt) { for (const p of this.a) p.t += dt; this.a = this.a.filter(p => p.t < 0.9); }
+  update(dt) { for (const p of this.a) p.t += dt; this.a = this.a.filter(p => p.t < 1.0); }
   draw(g) {
+
     for (const p of this.a) {
-      const k = p.t < 0.15 ? 1 + 0.15 * Math.sin(Math.PI * p.t / 0.15) : 1;
-      txt(g, p.text, p.x, p.y - p.t * 50, { size: Math.round(p.size * k), w: 900, num: /^[A-Z0-9+\-\s!.]+$/.test(p.text), color: p.color, align: 'center', alpha: 1 - p.t / 0.9 });
+      const k = p.t < 0.2 ? 1 + 0.6 * Math.sin(Math.PI * p.t / 0.2) : 1;
+      const o = { size: Math.round(p.size * k), w: 900, num: /^[A-Z0-9+\-\s!.]+$/.test(p.text), align: 'center', alpha: Math.min(1, 2.5 * (1 - p.t)) };
+      g.save(); setFont(g, o.size, 900, o.num); g.lineJoin = 'round'; g.globalAlpha = o.alpha; g.textAlign = 'center';
+      g.strokeStyle = 'rgba(5,13,24,.85)'; g.lineWidth = Math.max(4, o.size * 0.14); g.strokeText(String(p.text), p.x, p.y - p.t * 60); g.restore();
+      txt(g, p.text, p.x, p.y - p.t * 60, { ...o, color: p.color });
     }
   }
 }
 
 export class Shards {
   constructor() { this.a = []; }
-  burst(x, y, color, n = 10, sp = 380) {
+
+  burst(x, y, color, n = 10, sp = 380, size = 1) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random() * 0.8);
-      this.a.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 12, s: 8 + Math.random() * 12, t: 0, color });
+      const col = Array.isArray(color) ? color[i % color.length] : color;
+      this.a.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 14, s: (10 + Math.random() * 16) * size, t: 0, color: col, fill: Array.isArray(color) });
     }
   }
   update(dt) {
-    for (const p of this.a) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.r += p.vr * dt; }
-    this.a = this.a.filter(p => p.t < 0.8);
+    for (const p of this.a) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 1100 * dt; p.r += p.vr * dt; }
+    this.a = this.a.filter(p => p.t < 1.0);
   }
   draw(g) {
     for (const p of this.a) {
-      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = 1 - p.t / 0.8;
-      g.strokeStyle = p.color; g.lineWidth = 2.5; g.strokeRect(-p.s / 2, -p.s / 5, p.s, p.s / 2.5);
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.min(1, 2 * (1 - p.t));
+      if (p.fill) {
+        g.beginPath(); g.moveTo(-p.s / 2, -p.s / 3); g.lineTo(p.s / 2, -p.s / 5); g.lineTo(p.s / 6, p.s / 2.5); g.closePath();
+        g.fillStyle = p.color; g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.stroke();
+      } else { g.strokeStyle = p.color; g.lineWidth = 3; g.strokeRect(-p.s / 2, -p.s / 5, p.s, p.s / 2.5); }
       g.restore();
     }
   }
 }
 
 export class FX {
-  constructor() { this.sh = {}; this.gl = []; this.ed = []; }
-  shake(key, amp = 6, dur = 0.25) { this.sh[key] = { amp: Math.min(6, amp), dur, t: 0 }; }
+  constructor() { this.sh = {}; this.gl = []; this.ed = []; this.wv = []; }
+  shake(key, amp = 10, dur = 0.3) { this.sh[key] = { amp: Math.min(14, amp), dur, t: 0 }; }
+  wave(x, y, r, color, dur = 0.45, w = 10) { this.wv.push({ x, y, r, color, dur, w, t: 0 }); }
   off(key) {
     const s = this.sh[key];
     if (!s) return { x: 0, y: 0 };
     const a = s.amp * (1 - s.t / s.dur);
     return { x: (Math.random() * 2 - 1) * a, y: (Math.random() * 2 - 1) * a };
   }
-  glow(x, y, r, color, dur = 0.15) { this.gl.push({ x, y, r, color, dur, t: 0 }); }
-  edge(L, color, dur = 0.3) { this.ed.push({ L, color, dur, t: 0 }); }
+  glow(x, y, r, color, dur = 0.25) { this.gl.push({ x, y, r, color, dur, t: 0 }); }
+  edge(L, color, dur = 0.4) { this.ed.push({ L, color, dur, t: 0 }); }
   update(dt) {
     for (const k of Object.keys(this.sh)) { const s = this.sh[k]; s.t += dt; if (s.t >= s.dur) delete this.sh[k]; }
     for (const e of this.gl) e.t += dt;
     for (const e of this.ed) e.t += dt;
+    for (const e of this.wv) e.t += dt;
     this.gl = this.gl.filter(e => e.t < e.dur);
     this.ed = this.ed.filter(e => e.t < e.dur);
+    this.wv = this.wv.filter(e => e.t < e.dur);
+  }
+  drawWaves(g) {
+    for (const e of this.wv) {
+      const p = e.t / e.dur, ease = 1 - Math.pow(1 - p, 3);
+      g.save(); g.globalAlpha = 1 - p;
+      g.strokeStyle = e.color; g.lineWidth = e.w * (1 - p) + 2;
+      g.beginPath(); g.arc(e.x, e.y, e.r * (0.25 + ease), 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
   }
   drawGlow(g) {
     for (const e of this.gl) {
       const gr = g.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
       gr.addColorStop(0, e.color); gr.addColorStop(1, e.color + '00');
-      g.save(); g.globalAlpha = 0.35 * (1 - e.t / e.dur);
+      g.save(); g.globalAlpha = 0.6 * (1 - e.t / e.dur);
       g.fillStyle = gr; g.beginPath(); g.arc(e.x, e.y, e.r, 0, Math.PI * 2); g.fill();
       g.restore();
     }
@@ -251,8 +272,8 @@ export class FX {
   drawEdges(g) {
     for (const e of this.ed) {
       g.save(); g.globalAlpha = 1 - e.t / e.dur;
-      g.strokeStyle = e.color; g.lineWidth = 4;
-      g.strokeRect(e.L.x + 2, e.L.y + 2, e.L.w - 4, e.L.h - 4);
+      g.strokeStyle = e.color; g.lineWidth = 10;
+      g.strokeRect(e.L.x + 5, e.L.y + 5, e.L.w - 10, e.L.h - 10);
       g.restore();
     }
   }
