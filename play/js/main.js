@@ -11,24 +11,24 @@ import Wall from './games/wall.js';
 import Fight from './games/fight.js';
 import Dodge from './games/dodge.js';
 import JumpRace from './games/jumprace.js';
+import Escape from './games/escape.js';
 import { GAME_IDS, ZONE, saveZone, resetZone } from './config.js';
 import { startLicense, LOCAL } from './license.js';
 
-const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace];
+const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace, Escape];
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 const RESULT_S = 5;
 const SPIN_S = 2.6;
 
-const CARD_COL = { break: '#FF8A1F', jumprace: '#FACC15', wall: '#2DD4BF', speedkick: '#A78BFA', fight: '#F472B6', race: '#4ADE80', dodge: '#DF33EB' };
+const CARD_COL = { break: '#FF8A1F', jumprace: '#FACC15', wall: '#2DD4BF', speedkick: '#A78BFA', fight: '#F472B6', race: '#A3E635', dodge: '#DF33EB', escape: '#4ADE80' };
 const colOf = G => CARD_COL[G.id] || C.lit;
 
 const Q = new URLSearchParams(location.search);
 
-const STORE = { name: (LOCAL && Q.get('store')) || '나른플레이 시험 매장', lic: (LOCAL && Q.get('lic')) || 'beta', logo: Q.get('logo') || null };
-const LIC = { lifetime: ['● 정식 라이선스', C.lime], trial: ['● 체험 라이선스', C.amber], beta: ['● 베타 시험판', C.amber] };
+const STORE = { name: (LOCAL && Q.get('store')) || '', lic: (LOCAL && Q.get('lic')) || 'beta', logo: Q.get('logo') || null };
 const imgPlay = new Image(); imgPlay.src = './img/naruunplay-w.png';
 const imgStore = STORE.logo ? Object.assign(new Image(), { src: STORE.logo }) : null;
 
@@ -145,7 +145,6 @@ function draw(t) {
   else if (app.state === 'count') { app.game.draw(g, t); drawCount(t); }
   else if (app.state === 'play') app.game.draw(g, t);
   else if (app.state === 'result') drawResult(t);
-  if (sim) txt(g, '키보드 시험 모드 · F1 키 안내', 1256, 712, { size: 14, w: 700, color: 'rgba(159,179,203,.75)', align: 'right' });
   if (app.zone) drawZone();
   if (app.help) drawHelp();
   g.restore();
@@ -193,15 +192,15 @@ function titleBlock() {
     const w = 40 * imgStore.naturalWidth / imgStore.naturalHeight;
     g.drawImage(imgStore, x, y, w, 40); x += w + 12;
   }
-  txt(g, clip(STORE.name, 24, 400 - (x - 60)), x, y + 21, { size: 24, base: 'middle' });
-  const [lab, col] = LIC[STORE.lic] || LIC.beta;
-  txt(g, lab, 60, y + 62, { size: 14, color: col });
+
+  const name = STORE.name && STORE.name !== '나른플레이' ? STORE.name : '';
+  if (name) txt(g, clip(name, 24, 400 - (x - 60)), x, y + 21, { size: 24, base: 'middle' });
+  const ly = name ? y + 50 : y;
   if (imgPlay.complete && imgPlay.naturalWidth) {
     const w = 20 * imgPlay.naturalWidth / imgPlay.naturalHeight;
-    g.drawImage(imgPlay, 58, y + 72, w, 20);
-    txt(g, 'v' + VERSION, 58 + w + 8, y + 88, { size: 14, w: 700, num: true, color: C.muted });
-  } else txt(g, 'NARUUN PLAY v' + VERSION, 60, y + 88, { size: 14, w: 700, num: true, color: C.muted });
-  txt(g, 'Powered by Google MediaPipe', 60, y + 112, { size: 14, w: 700, color: C.muted });
+    g.drawImage(imgPlay, 58, ly, w, 20);
+    txt(g, 'v' + VERSION, 58 + w + 8, ly + 16, { size: 14, w: 700, num: true, color: C.muted });
+  } else txt(g, 'NARUUN PLAY v' + VERSION, 60, ly + 16, { size: 14, w: 700, num: true, color: C.muted });
 }
 
 function wrap(s, size, maxW) {
@@ -312,7 +311,7 @@ function drawCard(G, i, held, center) {
   txt(g, '0' + (i + 1), r.w - 18, r.h - 16, { size: 14, w: 800, num: true, color: col, align: 'right' });
 }
 const CY = 380, CS = 1.0;
-const cardPos = d => { const ad = Math.abs(d); return { x: 640 + Math.sign(d) * (Math.min(1, ad) * 400 + Math.max(0, ad - 1) * 220), s: CS - 0.24 * Math.min(1, ad) - 0.15 * Math.max(0, Math.min(1, ad - 1)), a: Math.max(0, 1 - 0.25 * ad - 0.4 * Math.max(0, ad - 1)) }; };
+const cardPos = d => { const ad = Math.abs(d); return { x: 640 + Math.sign(d) * (Math.min(1, ad) * 400 + Math.max(0, ad - 1) * 220), s: CS - 0.24 * Math.min(1, ad) - 0.15 * Math.max(0, Math.min(1, ad - 1)), a: Math.max(0, 1 - 0.25 * ad - 0.75 * Math.max(0, ad - 1)) }; };
 function drawSelect(t) {
   const idle = app.state === 'attract';
   bg(g, 'flow');
@@ -416,7 +415,7 @@ function drawSelect(t) {
   txt(g, msg, 640, 663, { size: 22, align: 'center', base: 'middle', color: mc });
   if (!idle) {
     const left = Math.max(0, 10 - (app.t - app.active));
-    txt(g, Math.ceil(left) + '초 동안 안 고르면 카드가 다시 혼자 돌아요 · 키보드 ← → Enter · 마우스 끌기', 60, 702, { size: 15, w: 700, color: C.muted });
+    txt(g, Math.ceil(left) + '초 동안 안 고르면 카드가 다시 혼자 돌아요', 60, 702, { size: 15, w: 700, color: C.muted });
   }
   if (!CAM.on && !sim) txt(g, '카메라 화면을 기다리는 중…', 640, 300, { size: 22, w: 700, color: C.muted, align: 'center' });
 }

@@ -2,7 +2,7 @@
 
 const Q = new URLSearchParams(location.search);
 
-export const TRIAL_GAMES = ['break', 'jumprace', 'wall'];
+export const TRIAL_GAMES = ['break', 'jumprace', 'wall', 'escape'];
 export const GAME_IDS = Q.get('games') === 'all' ? null : (Q.get('games') ? Q.get('games').split(',') : TRIAL_GAMES);
 
 const ZONE_KEY = 'naruunplay.zone';

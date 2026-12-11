@@ -18,6 +18,15 @@ function fig(g, head, lines) {
 function dashed(g, pts, a = S) { g.setLineDash([5, 6]); line(g, pts, a, 2.2); g.setLineDash([]); }
 
 const SCENES = {
+  escape(g) {
+    fig(g, [84, 62, 11], [[84, 74, 86, 128], [86, 128, 66, 150, 74, 176], [86, 128, 108, 146, 100, 172], [85, 88, 62, 70], [85, 88, 110, 72]]);
+    g.globalAlpha = S; g.lineWidth = 2.6;
+    g.beginPath(); g.roundRect(28, 196, 124, 22, 11); g.stroke();
+    g.beginPath(); g.ellipse(34, 207, 5, 10, 0, 0, Math.PI * 2); g.stroke();
+    line(g, [36, 222, 150, 222], S, 2);
+    for (const [bx, by] of [[128, 34], [152, 50]]) line(g, [bx - 12, by - 6, bx, by, bx + 12, by - 6], P, 2.6);
+    line(g, [40, 188, 52, 182], S, 2); line(g, [140, 188, 128, 182], S, 2);
+  },
   break(g) {
     fig(g, [56, 72, 11], [[59, 84, 63, 142], [63, 142, 56, 182, 52, 222], [63, 142, 102, 130, 142, 122], [60, 96, 42, 112, 48, 132], [60, 96, 80, 106, 74, 120]]);
     g.globalAlpha = S; g.lineWidth = 2.4;
