@@ -108,12 +108,12 @@ export default {
 
     const off = document.createElement('canvas'); off.width = 1280; off.height = 720;
     const og = off.getContext('2d');
-    let wi = 0, wt = 0, phase = 'come';
+    let wi = 0, wt = 0, phase = 'come', at0 = null;
     const self = { done: false };
     if (env.sim) env.sim.wallPose = order[0].ang;
 
     self.update = (dt) => {
-      wt += dt; pops.update(dt); fx.update(dt); shards.update(dt);
+      wt += dt; at0 ??= performance.now() - dt * 1000; pops.update(dt); fx.update(dt); shards.update(dt);
       const pose = order[wi];
       if (env.sim) env.sim.wallPose = pose.ang;
       if (phase === 'come') {
@@ -133,6 +133,7 @@ export default {
             const h = st.hist.filter(x => wt - x.t <= DIFF.JUDGE);
             st.ok = h.length >= 2 && h.filter(x => x.ok).length / h.length >= DIFF.RATIO;
             st.lastOk = st.ok;
+            env.log?.({ s, k: 'wall', n: wi + 1, pose: pose.name, ok: st.ok ? 1 : 0, rate: st.rate, seen: h.length, bad: st.ok ? null : st.bad, set: TR, sec: (performance.now() - at0) / 1000 });
 
             const L = env.lane(s), cx = L.x + L.w / 2, cy = 330;
             if (st.ok) {
@@ -149,7 +150,7 @@ export default {
       } else if (wt >= DIFF.GAP) {
         wi++;
         if (wi >= N) { wi = N - 1; self.done = true; if (env.sim) env.sim.wallPose = null; return; }
-        phase = 'come'; wt = 0;
+        phase = 'come'; wt = 0; at0 = performance.now();
         for (const s of env.slots) { S[s].ok = false; S[s].hist = []; S[s].rate = 0; S[s].bad = null; }
       }
     };

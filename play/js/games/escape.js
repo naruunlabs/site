@@ -43,7 +43,7 @@ export default {
         const st = S[s];
         if (!env.present(s)) continue;
         const m = env.map(s), L = env.lane(s), T = m.base.torso, hx = m.fx(m.f.hipX);
-        const o = { type, t: tt, tt, ok: false, judged: false, gone: 0 };
+        const o = { type, t: tt, tt, at: performance.now(), rise: 0, duck: 0, seen: 0, ok: false, judged: false, gone: 0 };
         if (type === 'rock' || type === 'gem') {
 
           const cx = L.x + L.w / 2;
@@ -62,7 +62,9 @@ export default {
       const st = S[s], T = m.base.torso, L = env.lane(s);
       const hx = m.fx(m.f.hipX), hy = m.base.hipY;
       o.judged = true;
+      const rec = ok => env.log?.({ s, k: o.type, ok: ok ? 1 : 0, set: o.tt, sec: (performance.now() - o.at) / 1000, rise: o.rise, riseT: o.riseT ?? null, duck: o.duck, duckT: o.duckT ?? null, dx: (hx - (o.x ?? hx)) / T, run: st.run, seen: o.seen });
       if (o.type === 'gem') {
+        rec(Math.abs(hx - o.x) < 0.6 * T);
         if (Math.abs(hx - o.x) < 0.6 * T) {
           st.gems++; st.score += 3; env.snd.coin();
           pops.add('+3', o.x, m.base.shY, COL.gem, 52); fx.glow(o.x, m.base.shY, 2 * T, COL.gem, 0.4);
@@ -72,6 +74,7 @@ export default {
         return;
       }
       if (o.type === 'rock') o.ok = (hx - o.x) * o.dir > o.R * 0.9;
+      rec(o.ok);
       if (o.ok) {
         st.dodged++; st.score += 1; st.combo++; st.best = Math.max(st.best, st.combo);
         const bonus = st.combo % COMBO_N === 0;
@@ -112,6 +115,11 @@ export default {
         for (const o of st.obs) {
           o.t -= dt;
           if (o.gone) { o.gone += dt; continue; }
+          if (o.t < 0.8 && !o.judged) {
+            o.seen++;
+            if (f.hipRise > o.rise) { o.rise = f.hipRise; o.riseT = o.t; }
+            if (f.duckAmt > o.duck) { o.duck = f.duckAmt; o.duckT = o.t; }
+          }
 
           if (o.t <= WIN_PRE && o.t >= -WIN_POST) {
             if (o.type === 'log' && f.hipRise > PT.JUMP_RISE * 0.7) o.ok = true;

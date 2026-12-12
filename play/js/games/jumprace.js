@@ -40,6 +40,7 @@ export default {
         for (const ev of env.events(s)) {
           if (ev.type !== 'rope' || st.fin != null) continue;
           st.count = Math.min(TARGET, st.count + ev.n);
+          env.log?.({ s, k: 'jump', n: ev.n, c: st.count });
           st.boost = 0.3; st.flash = 0.16; st.jumped++;
           if (st.count >= TARGET) {
             st.fin = el;

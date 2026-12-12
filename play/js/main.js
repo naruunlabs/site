@@ -14,12 +14,13 @@ import JumpRace from './games/jumprace.js';
 import Escape from './games/escape.js';
 import { GAME_IDS, ZONE, saveZone, resetZone } from './config.js';
 import { startLicense, LOCAL } from './license.js';
+import * as usage from './usage.js';
 
 const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace, Escape];
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.8';
+const VERSION = '0.1.9';
 const RESULT_S = 5;
 const SPIN_S = 2.6;
 
@@ -51,6 +52,8 @@ const app = {
   hover: { i: -1, t: 0 }, lock: false, presentT: 0, absentT: 0, active: 0, help: false, mouse: null, fps: 60, spinT: 0
 };
 function go(s) {
+  if (app.state === 'play' && s !== 'result') usage.endRound('left', null);
+  if (s === 'play') usage.beginRound(GAMES[app.gi].id, app.slots.length, ZONE);
   app.state = s; app.st = app.t;
   if (s === 'attract') { app.spinT = 0; pickReset(); dp.pos = Math.round(dp.pos); }
   if (s !== 'count' && s !== 'play') tracker.unlock();
@@ -66,7 +69,7 @@ function makeEnv(slots) {
   const lane = s => solo ? { x: 0, y: 0, w: W, h: H } : (s === slots[0] ? { x: 0, y: 0, w: 639, h: H } : { x: 641, y: 0, w: 639, h: H });
   const region = s => solo ? [0, CAM_W] : (s === slots[0] ? [0, CAM_W / 2] : [CAM_W / 2, CAM_W]);
   return {
-    slots, solo, lane, region, snd, sim,
+    slots, solo, lane, region, snd, sim, log: usage.log,
     pl: s => tracker.pl[s],
     map: (s, o = {}) => mapPlayer(tracker.pl[s], o.lane || lane(s), { ...o, region: region(s) }),
     events: s => tracker.pl[s].events,
@@ -131,6 +134,7 @@ function finish() {
   }
   saveBest(best);
   app.result = r;
+  usage.endRound('done', r);
   snd.win();
   go('result');
 }
@@ -616,8 +620,10 @@ function run() {
     let persons = null;
     const d0 = performance.now();
     if (sim) persons = sim.frame(t, Math.min(0.05, dt)); else if (cam) persons = cam.detect(now);
-    if (persons) { tracker.feed(persons, t); perf.ai += (performance.now() - d0 - perf.ai) * 0.1; }
+    const ai = persons ? performance.now() - d0 : null;
+    if (persons) { tracker.feed(persons, t); perf.ai += (ai - perf.ai) * 0.1; }
     else tracker.tick(t);
+    if (app.state === 'play') usage.frame(real * 1000, ai);
     if (real > 0 && real < 1) perf.frame += (real * 1000 - perf.frame) * 0.1;
     const n = Math.max(1, Math.ceil(dt / 0.05 - 1e-6)), step = dt / n;
     for (let i = 1; i <= n; i++) {
@@ -654,6 +660,7 @@ const simBtn = document.getElementById('simBtn');
 simBtn.hidden = !LOCAL;
 simBtn.onclick = () => { if (LOCAL) { unlock(); startSim(); } };
 let granted = false;
+usage.startUsage({ version: VERSION, busy: () => app.state === 'count' || app.state === 'play', idleMs: () => app.state === 'attract' ? (app.t - app.st) * 1000 : 0 });
 document.fonts.load('800 20px Archivo').catch(() => {}).finally(() => {
   run();
   bootMsg.textContent = '라이선스 확인 중…';

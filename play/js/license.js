@@ -9,6 +9,11 @@ export const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+export function authInfo() {
+  const a = lsGet(LS_AUTH, null);
+  return !LOCAL && a && a.tok && /^NPL-/.test(a.key || '') ? { key: a.key, device: deviceId() } : null;
+}
+
 function b64u(s) {
   s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
   const bin = atob(s), out = new Uint8Array(bin.length);

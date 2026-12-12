@@ -51,13 +51,14 @@ export default {
 
     function spawn(s) {
       const [a, b] = zoneOf(s);
-      S[s].targets.push({ x: CAM_W * (a + Math.random() * (b - a)), y: CAM_H * (TOP[0] + Math.random() * (TOP[1] - TOP[0])), age: 0, ph: Math.random() * 6, mat: MAT_IDS[Math.floor(Math.random() * MAT_IDS.length)] });
+      S[s].targets.push({ x: CAM_W * (a + Math.random() * (b - a)), y: CAM_H * (TOP[0] + Math.random() * (TOP[1] - TOP[0])), age: 0, at: null, near: 9, ph: Math.random() * 6, mat: MAT_IDS[Math.floor(Math.random() * MAT_IDS.length)] });
     }
     for (const s of env.slots) { spawn(s); spawn(s); }
 
     function hit(s, i) {
       const st = S[s], tg = st.targets[i], M = toScr(s);
       st.targets.splice(i, 1);
+      env.log?.({ s, k: 'hit', sec: (performance.now() - tg.at) / 1000, x: tg.x / CAM_W, y: tg.y / CAM_H });
       st.score++; st.combo++; st.best = Math.max(st.best, st.combo);
       const X = M.x(tg.x), Y = M.y(tg.y);
 
@@ -80,9 +81,10 @@ export default {
         st.flash = Math.max(0, st.flash - dt);
         for (let i = st.targets.length - 1; i >= 0; i--) {
           const tg = st.targets[i];
-          tg.age += dt;
+          tg.age += dt; tg.at ??= performance.now() - dt * 1000;
           if (tg.age * 1000 > CFG.lifeMs) {
             st.targets.splice(i, 1); st.combo = 0; st.missed++;
+            env.log?.({ s, k: 'miss', sec: (performance.now() - tg.at) / 1000, near: tg.near, x: tg.x / CAM_W, y: tg.y / CAM_H });
             const M = toScr(s); pops.add('놓침', M.x(tg.x), M.y(tg.y), C.miss, 34); fx.wave(M.x(tg.x), M.y(tg.y), 80, C.miss, 0.35, 6);
             spawn(s);
           }
@@ -92,7 +94,9 @@ export default {
         const f = kickFoot(pl.P); if (!f) continue;
         for (let i = st.targets.length - 1; i >= 0; i--) {
           const tg = st.targets[i];
-          if (Math.hypot(f.x - tg.x, f.y - tg.y) < HIT_R) hit(s, i);
+          const d = Math.hypot(f.x - tg.x, f.y - tg.y) / HIT_R;
+          tg.near = Math.min(tg.near, d);
+          if (d < 1) hit(s, i);
         }
       }
       if (time <= 0) { time = 0; self.done = true; }
