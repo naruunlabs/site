@@ -8,10 +8,12 @@ const TT0 = 2.7, TT1 = 1.9;
 const ROCK_FROM = 15;
 const WIN_PRE = 0.3, WIN_POST = 0.1;
 const Z = 5, F = 1.5;
-const COL = { log: '#F59E0B', birds: '#C084FC', rock: '#94A3B8', gem: '#F472B6' };
+const HORIZON = 360;
+const FAR = 0.45;
+const COL = { log: '#F59E0B', birds: '#C084FC', rock: '#FACC15', gem: '#F472B6' };
 const SAY = { log: '점프!', birds: '숙여!', gem: '보석!' };
 const RUN_FULL = 3.0;
-const RUN_PTS = 1.0;
+const RUN_PTS = 0.5;
 const COMBO_N = 5, COMBO_PTS = 3;
 const START_CUE = 2.0;
 
@@ -123,12 +125,18 @@ export default {
       if (el >= DUR) { el = Math.min(el, DUR); self.done = true; }
     };
 
+    function edge2(g, w, path) {
+      g.save(); g.lineJoin = 'round';
+      path(); g.strokeStyle = 'rgba(5,13,24,.95)'; g.lineWidth = w * 2.2; g.stroke();
+      path(); g.strokeStyle = '#FFFFFF'; g.lineWidth = w; g.stroke();
+      g.restore();
+    }
     function drawLog(g, x, y, len, th, a) {
       g.save(); g.globalAlpha = a;
       const x0 = x - len / 2, x1 = x + len / 2;
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + th * 0.62, len * 0.5, th * 0.18, 0, 0, Math.PI * 2); g.fill();
       const gr = g.createLinearGradient(0, y - th / 2, 0, y + th / 2);
-      gr.addColorStop(0, '#A85F1C'); gr.addColorStop(0.45, '#763C10'); gr.addColorStop(1, '#431F07');
+      gr.addColorStop(0, '#FFC46B'); gr.addColorStop(0.45, '#F08A1D'); gr.addColorStop(1, '#A34E08');
       g.fillStyle = gr; g.fillRect(x0, y - th / 2, len, th);
       g.strokeStyle = 'rgba(40,18,4,.55)'; g.lineWidth = Math.max(1.5, th * 0.06);
       for (let i = 1; i < 6; i++) { const yy = y - th / 2 + th * i / 6; g.beginPath(); g.moveTo(x0 + th * 0.4, yy); g.lineTo(x1 - th * 0.4, yy + (i % 2 ? 1 : -1) * th * 0.04); g.stroke(); }
@@ -137,7 +145,7 @@ export default {
         g.strokeStyle = '#8A4E1C'; g.lineWidth = Math.max(1, th * 0.05);
         for (const r of [0.33, 0.66]) { g.beginPath(); g.ellipse(ex, y, th * 0.28 * r, th / 2 * r, 0, 0, Math.PI * 2); g.stroke(); }
       }
-      g.lineWidth = Math.max(2, th * 0.08); g.strokeStyle = COL.log; g.strokeRect(x0, y - th / 2, len, th);
+      edge2(g, Math.max(4, th * 0.12), () => { g.beginPath(); g.rect(x0, y - th / 2, len, th); });
       g.restore();
     }
     function drawBirds(g, x, y, span, sz, a, t) {
@@ -145,13 +153,15 @@ export default {
       for (let i = -1; i <= 1; i++) {
         const bx = x + i * span / 2, by = y + (i === 0 ? -sz * 0.35 : 0), fl = Math.sin(t * 16 + i) * 0.6;
         g.save(); g.translate(bx, by);
-        g.fillStyle = '#4C1D95'; g.strokeStyle = COL.birds; g.lineWidth = Math.max(2, sz * 0.1); g.lineJoin = 'round';
-        for (const sd of [-1, 1]) {
-          g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sd * sz * 0.6, -sz * (0.2 + fl), sd * sz * 1.25, -sz * (0.05 + fl * 0.9)); g.quadraticCurveTo(sd * sz * 0.6, sz * 0.15, 0, sz * 0.12); g.closePath(); g.fill(); g.stroke();
-        }
-        g.beginPath(); g.ellipse(0, sz * 0.08, sz * 0.36, sz * 0.3, 0, 0, Math.PI * 2); g.fillStyle = '#5B21B6'; g.fill(); g.stroke();
-        g.fillStyle = '#FFFFFF'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, 0, sz * 0.09, 0, Math.PI * 2); g.fill(); }
-        g.fillStyle = '#111827'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, sz * 0.01, sz * 0.045, 0, Math.PI * 2); g.fill(); }
+        g.lineJoin = 'round';
+        const wing = sd => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sd * sz * 0.6, -sz * (0.35 + fl), sd * sz * 1.25, -sz * (0.1 + fl * 0.9)); g.quadraticCurveTo(sd * sz * 0.6, sz * 0.3, 0, sz * 0.25); g.closePath(); };
+        const body = () => { g.beginPath(); g.ellipse(0, sz * 0.08, sz * 0.42, sz * 0.36, 0, 0, Math.PI * 2); };
+        for (const pt of [() => wing(-1), () => wing(1), body]) edge2(g, Math.max(3, sz * 0.1), pt);
+        g.fillStyle = '#A21CFF'; g.strokeStyle = '#A21CFF'; g.lineWidth = 1;
+        for (const sd of [-1, 1]) { wing(sd); g.fill(); }
+        body(); g.fillStyle = '#C026FF'; g.fill();
+        g.fillStyle = '#FFFFFF'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, 0, sz * 0.12, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = '#111827'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, sz * 0.01, sz * 0.06, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#F59E0B'; g.beginPath(); g.moveTo(-sz * 0.07, sz * 0.12); g.lineTo(sz * 0.07, sz * 0.12); g.lineTo(0, sz * 0.27); g.closePath(); g.fill();
         g.restore();
       }
@@ -160,12 +170,15 @@ export default {
     function drawRock(g, x, y, R, a) {
       g.save(); g.globalAlpha = a;
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + R * 0.98, R * 0.95, R * 0.16, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath();
+      const rockPath = () => {
+        g.beginPath();
       for (let i = 0; i < 11; i++) { const an = i / 11 * Math.PI * 2, rr2 = R * (0.9 + 0.1 * Math.sin(i * 2.7)); const px = x + Math.cos(an) * rr2, py = y + Math.sin(an) * rr2 * 0.95; i ? g.lineTo(px, py) : g.moveTo(px, py); }
       g.closePath();
+      };
+      edge2(g, Math.max(4, R * 0.07), rockPath); rockPath();
       const gr = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R * 1.05);
-      gr.addColorStop(0, '#A3B1C2'); gr.addColorStop(0.55, '#4B5A6E'); gr.addColorStop(1, '#1E293B');
-      g.fillStyle = gr; g.fill(); g.strokeStyle = '#1E293B'; g.lineWidth = Math.max(2, R * 0.05); g.stroke();
+      gr.addColorStop(0, '#F1F5F9'); gr.addColorStop(0.55, '#94A3B8'); gr.addColorStop(1, '#475569');
+      g.fillStyle = gr; g.fill();
       g.strokeStyle = 'rgba(30,41,59,.7)'; g.lineWidth = Math.max(1.5, R * 0.035);
       g.beginPath(); g.moveTo(x - R * 0.2, y - R * 0.5); g.lineTo(x, y - R * 0.1); g.lineTo(x - R * 0.12, y + R * 0.3); g.moveTo(x, y - R * 0.1); g.lineTo(x + R * 0.35, y); g.stroke();
       g.restore();
@@ -219,7 +232,7 @@ export default {
         g.save(); g.beginPath(); g.rect(L.x, L.y, L.w, L.h); g.clip();
         const o0 = fx.off(s); g.translate(o0.x, o0.y);
         const m = env.present(s) ? env.map(s) : null;
-        const V = { x: L.x + L.w / 2, y: 190 };
+        const V = { x: L.x + L.w / 2, y: HORIZON };
         const yb = m ? m.base.hipY + 1.85 * m.base.torso : 640;
         drawPath(g, L, V, Math.min(L.y + L.h, yb + 60), st.scroll);
 
@@ -227,7 +240,7 @@ export default {
         let warn = null;
         for (const o of list) {
           if (!m) break;
-          const T = m.base.torso, k = kOf(o), a = o.t >= 0 ? Math.min(1, 0.7 + k) : Math.max(0, 1 - (-o.t) / 0.4);
+          const T = m.base.torso, k = kOf(o), a = o.t >= 0 ? 1 : Math.max(0, 1 - (-o.t) / 0.4);
           const hipX = m.fx(m.f.hipX);
           let tx, ty;
           if (o.type === 'log') { tx = V.x; ty = m.base.hipY + 1.62 * T; }
@@ -236,10 +249,16 @@ export default {
           else { tx = o.x; ty = m.base.shY + 0.25 * T; }
           const past = Math.max(0, -o.t);
           const x = V.x + (tx - V.x) * k, y = V.y + (ty - V.y) * k + (o.type === 'birds' ? -500 : 260) * past;
-          if (o.type === 'log') drawLog(g, x, y, L.w * 0.86 * k, 0.45 * T * k, a);
-          else if (o.type === 'birds') drawBirds(g, x, y, 2.1 * T * k, 0.5 * T * k, a, el);
-          else if (o.type === 'rock') drawRock(g, x, y, o.R * k, a);
-          else drawGem(g, x, y, 0.5 * T * k, a, el);
+          const z = o.t >= 0 ? FAR + (1 - FAR) * k : k;
+
+          if (o.t >= 0) {
+            const by = V.y + (Math.min(L.y + L.h, yb + 60) - V.y) * k, bw = 18 + (L.w * 0.46 - 18) * k, bh = 8 + 34 * k;
+            g.save(); g.globalAlpha = 0.75; g.fillStyle = COL[o.type]; g.beginPath(); g.moveTo(V.x - bw, by); g.lineTo(V.x + bw, by); g.lineTo(V.x + bw * 1.04, by + bh); g.lineTo(V.x - bw * 1.04, by + bh); g.closePath(); g.fill(); g.restore();
+          }
+          if (o.type === 'log') drawLog(g, x, y, L.w * 0.86 * k, 0.5 * T * z, a);
+          else if (o.type === 'birds') drawBirds(g, x, y, 2.1 * T * z, 0.55 * T * z, a, el);
+          else if (o.type === 'rock') drawRock(g, x, y, o.R * z, a);
+          else drawGem(g, x, y, 0.5 * T * z, a, el);
           if (!o.judged && o.t < 1.15 && (!warn || o.t < warn.t)) warn = o;
         }
         if (m) {
