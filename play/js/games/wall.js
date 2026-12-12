@@ -6,9 +6,9 @@ const DIFF = {
   TOL: 34,
   RATIO: 0.7,
   JUDGE: 0.6,
-  TRAVEL: 2.0,
+  TRAVEL: 2.5,
   FAST_FROM: 6,
-  TRAVEL_FAST: 1.6,
+  TRAVEL_FAST: 2.1,
   GAP: 0.7
 };
 const N = 10;

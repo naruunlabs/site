@@ -1,9 +1,10 @@
 
 
-import { C, base, PCOL, PSHORT, glass, txt, eb, tag, skeleton, heart, helpRow, fmtTime, lerp, clamp, Pops, Shards, FX } from '../ui.js';
+import { C, base, PCOL, PSHORT, glass, txt, eb, tag, skeleton, helpRow, fmtTime, lerp, clamp, Pops, Shards, FX } from '../ui.js';
 import { T as PT } from '../pose.js';
 
 const DUR = 60;
+const TT0 = 2.7, TT1 = 1.9;
 const ROCK_FROM = 15;
 const WIN_PRE = 0.3, WIN_POST = 0.1;
 const Z = 5, F = 1.5;
@@ -11,6 +12,7 @@ const COL = { log: '#F59E0B', birds: '#C084FC', rock: '#94A3B8', gem: '#F472B6' 
 const SAY = { log: '점프!', birds: '숙여!', gem: '보석!' };
 const RUN_FULL = 3.0;
 const RUN_PTS = 1.0;
+const COMBO_N = 5, COMBO_PTS = 3;
 const START_CUE = 2.0;
 
 export default {
@@ -19,7 +21,7 @@ export default {
   create(env) {
     const two = env.slots.length === 2;
     const S = {};
-    for (const s of env.slots) S[s] = { hearts: 3, score: 0, out: false, obs: [], dodged: 0, gems: 0, hitT: 0, run: 0, runAcc: 0, runPts: 0, scroll: 0 };
+    for (const s of env.slots) S[s] = { score: 0, obs: [], dodged: 0, hits: 0, combo: 0, best: 0, gems: 0, hitT: 0, run: 0, runAcc: 0, runPts: 0, scroll: 0 };
     const pops = new Pops(), fx = new FX(), shards = new Shards();
     let el = 0, next = 2.4, last = null;
     const self = { done: false, S };
@@ -34,10 +36,10 @@ export default {
     }
     function spawn() {
       const k = el / DUR, type = pickType();
-      const tt = lerp(2.4, 1.6, k);
+      const tt = lerp(TT0, TT1, k);
       for (const s of env.slots) {
         const st = S[s];
-        if (st.out || !env.present(s)) continue;
+        if (!env.present(s)) continue;
         const m = env.map(s), L = env.lane(s), T = m.base.torso, hx = m.fx(m.f.hipX);
         const o = { type, t: tt, tt, ok: false, judged: false, gone: 0 };
         if (type === 'rock' || type === 'gem') {
@@ -69,35 +71,40 @@ export default {
       }
       if (o.type === 'rock') o.ok = (hx - o.x) * o.dir > o.R * 0.9;
       if (o.ok) {
-        st.dodged++; st.score += 1; env.snd.ok();
+        st.dodged++; st.score += 1; st.combo++; st.best = Math.max(st.best, st.combo);
+        const bonus = st.combo % COMBO_N === 0;
+        if (bonus) { st.score += COMBO_PTS; env.snd.big(); } else env.snd.ok();
         const y = o.type === 'birds' ? m.base.shY - 0.6 * T : o.type === 'log' ? hy + 1.6 * T : hy;
         pops.add('+1', hx, y - 0.4 * T, C.lime, 46);
         fx.wave(hx, y, 1.6 * T, C.lime, 0.45, 10); fx.edge(L, C.lime, 0.3);
+        if (bonus) {
+          pops.add(st.combo + '연속! +' + COMBO_PTS, L.x + L.w / 2, 250, '#FACC15', two ? 56 : 72);
+          shards.burst(L.x + L.w / 2, 300, [C.lime, '#FACC15', '#FFFFFF', '#4ADE80'], 40, 700, 1.1);
+          fx.wave(hx, hy, 2.6 * T, '#FACC15', 0.5, 14);
+        }
       } else {
-        st.hearts--; st.hitT = 0.9; env.snd.bad();
+        st.hits++; st.combo = 0; st.hitT = 0.9; env.snd.bad();
         const y = o.type === 'birds' ? m.base.shY - 0.42 * T : o.type === 'log' ? hy + 1.6 * T : hy;
         pops.add('OUCH', hx, y - 0.3 * T, C.miss, 56);
         shards.burst(hx, y, [COL[o.type], '#FFFFFF', 'rgba(0,0,0,.5)'], 24, 560, 1);
         fx.edge(L, C.miss); fx.shake(s, 12); fx.wave(hx, y, 1.8 * T, C.miss, 0.45, 12);
         o.gone = 1;
-        if (st.hearts <= 0) st.out = true;
       }
     }
 
     self.update = (dt) => {
       el += dt; pops.update(dt); fx.update(dt); shards.update(dt);
       next -= dt;
-      if (next <= 0 && el < DUR - 1.5) spawn();
+      if (next <= 0 && el < DUR - TT1 - 0.2) spawn();
       for (const s of env.slots) {
         const st = S[s];
         st.hitT = Math.max(0, st.hitT - dt);
-        if (st.out) { st.obs.length = 0; continue; }
         if (!env.present(s)) continue;
         const m = env.map(s), f = m.f;
 
         const cad = f.cadence || 0;
         st.run += (clamp(cad / RUN_FULL, 0, 1) - st.run) * Math.min(1, dt * 3);
-        st.scroll += dt * Z / lerp(2.4, 1.6, el / DUR);
+        st.scroll += dt * Z / lerp(TT0, TT1, el / DUR);
         st.runAcc += dt * RUN_PTS * st.run;
         if (st.runAcc >= 1) { st.runAcc -= 1; st.runPts++; st.score++; }
         for (const o of st.obs) {
@@ -113,7 +120,7 @@ export default {
         }
         st.obs = st.obs.filter(o => o.t > -0.4 && (!o.gone || o.gone < 0.01));
       }
-      if (el >= DUR || env.slots.every(s => S[s].out)) { el = Math.min(el, DUR); self.done = true; }
+      if (el >= DUR) { el = Math.min(el, DUR); self.done = true; }
     };
 
     function drawLog(g, x, y, len, th, a) {
@@ -238,7 +245,7 @@ export default {
         if (m) {
           const blink = st.hitT > 0 && Math.floor(st.hitT * 5) % 2 === 0;
           skeleton(g, m.P, PCOL[s], { alpha: blink ? 0.35 : 1 });
-          if (warn && !st.out) {
+          if (warn) {
             const T = m.base.torso, hipX = m.fx(m.f.hipX);
             const w = warn.type === 'rock' ? (warn.dir > 0 ? '오른쪽으로 →' : '← 왼쪽으로') : SAY[warn.type];
             const col = warn.type === 'rock' ? C.amber : COL[warn.type];
@@ -247,7 +254,7 @@ export default {
           }
         } else txt(g, '발판 위로 돌아와 주세요', L.x + L.w / 2, L.y + L.h / 2, { size: 28, color: C.muted, align: 'center' });
 
-        if (!st.out) {
+        {
           const gx = L.x + 24, gy = 114, gw = 230;
           glass(g, gx, gy, gw, 52, 12, 'rgba(5,13,24,.72)');
           txt(g, 'RUN', gx + 16, gy + 27, { size: 15, w: 800, num: true, color: '#4ADE80', base: 'middle', ls: 1.5 });
@@ -257,17 +264,12 @@ export default {
           txt(g, '+' + st.runPts, gx + gw - 14, gy + 27, { size: 22, w: 800, num: true, align: 'right', base: 'middle', color: st.run > 0.15 ? '#BEF264' : C.muted });
         }
 
-        if (el < START_CUE && !st.out) {
+        if (el < START_CUE) {
           const p = el / START_CUE, a = p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25, k = p < 0.15 ? 0.6 + 0.4 * p / 0.15 : 1 + 0.05 * Math.sin(el * 12);
           g.save(); g.globalAlpha = a;
           txt(g, '달려라!', L.x + L.w / 2, 300, { size: Math.round((two ? 84 : 120) * k), w: 900, color: '#4ADE80', align: 'center', base: 'middle' });
           txt(g, '제자리에서 달리며 피해요', L.x + L.w / 2, 380, { size: two ? 24 : 30, w: 800, color: C.ink, align: 'center', base: 'middle' });
           g.restore();
-        }
-        if (st.out) {
-          g.fillStyle = 'rgba(5,13,24,.6)'; g.fillRect(L.x, L.y, L.w, L.h);
-          txt(g, 'OUT', L.x + L.w / 2, 340, { size: 96, w: 900, num: true, color: C.miss, align: 'center' });
-          txt(g, '점수 ' + st.score, L.x + L.w / 2, 400, { size: 28, w: 700, color: C.muted, align: 'center' });
         }
         g.restore();
       }
@@ -279,8 +281,8 @@ export default {
         const st = S[s];
         const x0 = right ? 1232 : 48, sgn = right ? -1 : 1;
         txt(g, PSHORT[s], x0, 58, { size: 20, w: 800, num: true, color: PCOL[s], align: right ? 'right' : 'left', base: 'middle' });
-        for (let i = 0; i < 3; i++) heart(g, x0 + sgn * (48 + i * 34) - (right ? 28 : 0), 45, 28, PCOL[s], i < st.hearts);
-        txt(g, st.score, x0 + sgn * 168, 60, { size: 44, w: 800, num: true, align: right ? 'right' : 'left', base: 'middle' });
+        txt(g, st.score, x0 + sgn * 46, 60, { size: 44, w: 800, num: true, align: right ? 'right' : 'left', base: 'middle' });
+        txt(g, '피한 것 ' + st.dodged + (st.combo >= 2 ? ' · ' + st.combo + '연속' : ''), x0 + sgn * 150, 59, { size: 22, w: 800, color: st.combo >= 2 ? '#FACC15' : C.ink, align: right ? 'right' : 'left', base: 'middle' });
       };
       side(env.slots[0], false);
       if (env.slots[1]) side(env.slots[1], true);
@@ -295,12 +297,12 @@ export default {
       const cards = {}, record = {};
       for (const s of env.slots) {
         const st = S[s];
-        cards[s] = { big: String(st.score), unit: '점', stars: st.score >= 60 ? 3 : st.score >= 40 ? 2 : st.score >= 20 ? 1 : 0, rows: [['남은 하트', st.out ? 'OUT' : st.hearts], ['피한 것', st.dodged], ['보석', st.gems], ['달리기 점수', st.runPts]] };
+        cards[s] = { big: String(st.score), unit: '점', stars: st.score >= 60 ? 3 : st.score >= 40 ? 2 : st.score >= 20 ? 1 : 0, rows: [['피한 것', st.dodged + ' / ' + (st.dodged + st.hits)], ['최고 연속', st.best], ['보석 · 달리기', '+' + st.gems * 3 + ' · +' + st.runPts]] };
         record[s] = { score: st.score, text: String(st.score) };
       }
       let winner = null;
       if (two) { const [a, b] = env.slots; if (S[a].score !== S[b].score) winner = S[a].score > S[b].score ? a : b; }
-      return { winner, title: two ? '무승부' : S[env.slots[0]].out ? '탈출 끝!' : '탈출 성공!', cards, record };
+      return { winner, title: two ? '무승부' : (q => `${q.dodged + q.hits}개 중 ${q.dodged}개 피했어요!`)(S[env.slots[0]]), cards, record };
     };
     return self;
   }

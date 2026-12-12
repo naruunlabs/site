@@ -4,7 +4,7 @@ import { C, base, PCOL, txt, pill, skeleton, hudBar, laneBg, fmtTime, glass, cla
 import { CAM_W, CAM_H } from '../pose.js';
 
 const DUR = 30;
-const CFG = { radius: 0.70, size: 0.70, lifeMs: 2300 };
+const CFG = { radius: 0.70, size: 0.70, lifeMs: 2700 };
 const HIT_R = 0.10 * CAM_W * CFG.radius;
 const ZONES = { solo: [0.15, 0.85], first: [0.08, 0.42], second: [0.58, 0.92] };
 const TOP = [0.42, 0.82];
@@ -35,7 +35,7 @@ function kickFoot(P) {
 
 export default {
   id: 'break', en: 'BREAK', name: '격파', how: '나타나는 송판을 발로 차서 격파', tint: '#145055',
-  hint: '송판 1장 = 1점 · 2.3초 안에 차기 · 30초',
+  hint: '송판 1장 = 1점 · 2.7초 안에 차기 · 30초',
   create(env) {
     const S = {};
     const zoneOf = s => env.solo ? ZONES.solo : (s === env.slots[0] ? ZONES.first : ZONES.second);
@@ -176,7 +176,7 @@ export default {
       shards.draw(g); pops.draw(g);
       const sc = {}; for (const s of env.slots) sc[s] = S[s].score;
       hudBar(g, { label: 'BREAK', timer: fmtTime(time), slots: env.slots, scores: sc });
-      pill(g, '송판을 발로 차서 깨기 · 2.3초 안에 · 30초', 640, 660);
+      pill(g, '송판을 발로 차서 깨기 · 2.7초 안에 · 30초', 640, 660);
     };
 
     self.result = () => {
