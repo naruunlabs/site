@@ -2615,21 +2615,28 @@ async function removeDeviceSlot(idx) {
   } catch (err) { alert('삭제 실패: ' + err.message); }
 }
 
+const PLAY_AUTO_FROM=Date.parse('2026-12-19T00:00:00+09:00');
+function playCollect(d){
+  if(!String(d.license_key||'').startsWith('NPL-')) return '';
+  if(String(d.data_consent_device||'').startsWith('admin:중지') && !d.data_consent) return 'off';
+  return Date.now()>=PLAY_AUTO_FROM?'auto':'soon';
+}
 function renderConsent(d){
   const sec=document.getElementById('consentSection'), box=document.getElementById('consentBox'), btn=document.getElementById('consentToggleBtn');
   if(!sec||!box||!btn) return;
   sec.style.display='block';
-  const collecting=!!(d.data_consent_enabled && d.data_consent);
+  const play=playCollect(d), collecting=!!(d.data_consent_enabled && d.data_consent) || play==='auto';
   const at=d.data_consent_at ? new Date(d.data_consent_at).toLocaleString('ko-KR') : '';
   const source=String(d.data_consent_device||'');
   const external=source.startsWith('admin:');
   box.innerHTML='수집: <b>'+(collecting?'켜짐':'꺼짐')+'</b>'
     +(d.data_consent_enabled && !d.data_consent?'<br>기존 설정: 고객 동의 대기 중':'')
     +(d.data_consent?'<br>확인 방식: <b>'+(external?'관리자 별도 동의 확인':'프로그램에서 동의')+'</b><br>설정 시각: '+escapeHtml(at):'')
-    +(external?'<br>확인 메모: '+escapeHtml(source.slice(6)||'별도 동의 확인'):'')
+    +(play==='auto'?'<br>나른플레이는 이용 기록이 자동으로 쌓입니다(영상·사진·이름 없음).':play==='soon'&&!collecting?'<br>12월 19일부터 자동으로 켜집니다.':'')
+    +(external&&play!=='off'?'<br>확인 메모: '+escapeHtml(source.slice(6)||'별도 동의 확인'):'')
     +(d.is_beta?'<br><span style="color:var(--muted)">마스터 라이선스는 별도 연구 권한으로 자동 기록합니다. 이 설정으로 중지되지 않습니다.</span>':'');
   const memo=document.getElementById('consentEvidence');
-  if(memo){ memo.value=external?source.slice(6):''; memo.disabled=collecting||!!d.is_beta; }
+  if(memo){ memo.value=external&&play!=='off'?source.slice(6):''; memo.disabled=collecting||!!d.is_beta; }
   btn.textContent=collecting?'수집 끄기':'별도 동의 확인 후 수집 켜기';
   btn.disabled=!!d.is_beta;
 }
@@ -2638,11 +2645,11 @@ async function toggleConsentEnabled(){
   const id=currentEditLicenseId;
   const d=(LICENSES||[]).find(x=>String(x.id)===String(id));
   if(!d || d.is_beta) return;
-  const on=!(d.data_consent_enabled && d.data_consent);
+  const play=playCollect(d), on=!((d.data_consent_enabled && d.data_consent) || play==='auto');
   const memo=String(document.getElementById('consentEvidence')?.value||'').trim().slice(0,80);
   if(!confirm(on?'이 도장의 측정 데이터 수집에 대한 별도 동의를 확인했나요?\n확인한 경우 수집을 켭니다. 도장 프로그램에서 다시 동의할 필요가 없습니다.':'이 도장의 측정 데이터 수집을 끌까요?\n이후 업로드는 차단되며, 이미 보관된 자료는 유지됩니다.')) return;
   const fields=on?{data_consent_enabled:true,data_consent:true,data_consent_at:new Date().toISOString(),data_consent_device:'admin:'+(memo||'별도 동의 확인')}
-    :{data_consent_enabled:false,data_consent:false,data_consent_at:null,data_consent_device:null};
+    :{data_consent_enabled:false,data_consent:false,data_consent_at:null,data_consent_device:play?'admin:중지':null};
   const btn=document.getElementById('consentToggleBtn'); if(btn) btn.disabled=true;
   try{
     await edgeCall('UPDATE_LICENSE',Object.assign({id},fields));
