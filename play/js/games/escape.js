@@ -121,7 +121,7 @@ export default {
       const x0 = x - len / 2, x1 = x + len / 2;
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + th * 0.62, len * 0.5, th * 0.18, 0, 0, Math.PI * 2); g.fill();
       const gr = g.createLinearGradient(0, y - th / 2, 0, y + th / 2);
-      gr.addColorStop(0, '#C47A2C'); gr.addColorStop(0.45, '#92501B'); gr.addColorStop(1, '#5B2F0E');
+      gr.addColorStop(0, '#A85F1C'); gr.addColorStop(0.45, '#763C10'); gr.addColorStop(1, '#431F07');
       g.fillStyle = gr; g.fillRect(x0, y - th / 2, len, th);
       g.strokeStyle = 'rgba(40,18,4,.55)'; g.lineWidth = Math.max(1.5, th * 0.06);
       for (let i = 1; i < 6; i++) { const yy = y - th / 2 + th * i / 6; g.beginPath(); g.moveTo(x0 + th * 0.4, yy); g.lineTo(x1 - th * 0.4, yy + (i % 2 ? 1 : -1) * th * 0.04); g.stroke(); }
@@ -138,11 +138,11 @@ export default {
       for (let i = -1; i <= 1; i++) {
         const bx = x + i * span / 2, by = y + (i === 0 ? -sz * 0.35 : 0), fl = Math.sin(t * 16 + i) * 0.6;
         g.save(); g.translate(bx, by);
-        g.fillStyle = '#6D28D9'; g.strokeStyle = COL.birds; g.lineWidth = Math.max(1.5, sz * 0.08); g.lineJoin = 'round';
+        g.fillStyle = '#4C1D95'; g.strokeStyle = COL.birds; g.lineWidth = Math.max(2, sz * 0.1); g.lineJoin = 'round';
         for (const sd of [-1, 1]) {
           g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sd * sz * 0.6, -sz * (0.2 + fl), sd * sz * 1.25, -sz * (0.05 + fl * 0.9)); g.quadraticCurveTo(sd * sz * 0.6, sz * 0.15, 0, sz * 0.12); g.closePath(); g.fill(); g.stroke();
         }
-        g.beginPath(); g.ellipse(0, sz * 0.08, sz * 0.36, sz * 0.3, 0, 0, Math.PI * 2); g.fillStyle = '#7C3AED'; g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(0, sz * 0.08, sz * 0.36, sz * 0.3, 0, 0, Math.PI * 2); g.fillStyle = '#5B21B6'; g.fill(); g.stroke();
         g.fillStyle = '#FFFFFF'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, 0, sz * 0.09, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#111827'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * sz * 0.13, sz * 0.01, sz * 0.045, 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#F59E0B'; g.beginPath(); g.moveTo(-sz * 0.07, sz * 0.12); g.lineTo(sz * 0.07, sz * 0.12); g.lineTo(0, sz * 0.27); g.closePath(); g.fill();
@@ -157,7 +157,7 @@ export default {
       for (let i = 0; i < 11; i++) { const an = i / 11 * Math.PI * 2, rr2 = R * (0.9 + 0.1 * Math.sin(i * 2.7)); const px = x + Math.cos(an) * rr2, py = y + Math.sin(an) * rr2 * 0.95; i ? g.lineTo(px, py) : g.moveTo(px, py); }
       g.closePath();
       const gr = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R * 1.05);
-      gr.addColorStop(0, '#CBD5E1'); gr.addColorStop(0.55, '#64748B'); gr.addColorStop(1, '#334155');
+      gr.addColorStop(0, '#A3B1C2'); gr.addColorStop(0.55, '#4B5A6E'); gr.addColorStop(1, '#1E293B');
       g.fillStyle = gr; g.fill(); g.strokeStyle = '#1E293B'; g.lineWidth = Math.max(2, R * 0.05); g.stroke();
       g.strokeStyle = 'rgba(30,41,59,.7)'; g.lineWidth = Math.max(1.5, R * 0.035);
       g.beginPath(); g.moveTo(x - R * 0.2, y - R * 0.5); g.lineTo(x, y - R * 0.1); g.lineTo(x - R * 0.12, y + R * 0.3); g.moveTo(x, y - R * 0.1); g.lineTo(x + R * 0.35, y); g.stroke();
@@ -176,12 +176,16 @@ export default {
 
     function drawPath(g, L, V, yb, sc) {
       const bw = L.w * 0.46;
+
+      const sg = g.createLinearGradient(L.x, 0, L.x + L.w, 0);
+      sg.addColorStop(0, 'rgba(6,60,30,.8)'); sg.addColorStop(0.3, 'rgba(6,60,30,.12)'); sg.addColorStop(0.7, 'rgba(6,60,30,.12)'); sg.addColorStop(1, 'rgba(6,60,30,.8)');
+      g.fillStyle = sg; g.fillRect(L.x, L.y, L.w, L.h);
       g.beginPath(); g.moveTo(V.x - 18, V.y); g.lineTo(V.x + 18, V.y); g.lineTo(V.x + bw, yb); g.lineTo(V.x - bw, yb); g.closePath();
-      const pg = g.createLinearGradient(0, V.y, 0, yb); pg.addColorStop(0, 'rgba(74,222,128,.03)'); pg.addColorStop(1, 'rgba(120,80,30,.22)');
+      const pg = g.createLinearGradient(0, V.y, 0, yb); pg.addColorStop(0, 'rgba(101,67,28,.25)'); pg.addColorStop(1, 'rgba(101,60,20,.5)');
       g.fillStyle = pg; g.fill();
-      g.strokeStyle = 'rgba(74,222,128,.55)'; g.lineWidth = 3;
+      g.strokeStyle = 'rgba(34,197,94,.95)'; g.lineWidth = 5;
       g.beginPath(); g.moveTo(V.x - 18, V.y); g.lineTo(V.x - bw, yb); g.moveTo(V.x + 18, V.y); g.lineTo(V.x + bw, yb); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 2; g.beginPath();
+      g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 2.5; g.beginPath();
       for (let n = 0; n < 12; n++) {
         const z = ((n * 0.8 - sc) % 9.6 + 9.6) % 9.6, k = F / (z + F);
         const y = V.y + (yb - V.y) * k, hw = 18 + (bw - 18) * k;
@@ -194,8 +198,9 @@ export default {
         const y = V.y + (yb - V.y) * k, hw = 18 + (bw - 18) * k, r = 46 * k;
         for (const sd of [-1, 1]) {
           const x = V.x + sd * (hw + r * 1.2);
-          g.fillStyle = `rgba(22,101,52,${0.25 + 0.35 * k})`;
+          g.fillStyle = `rgba(21,94,48,${0.75 + 0.2 * k})`;
           g.beginPath(); g.arc(x, y - r * 0.6, r, Math.PI, 0); g.arc(x + sd * r * 0.7, y - r * 0.3, r * 0.7, Math.PI, 0); g.fill();
+          g.strokeStyle = 'rgba(5,46,22,.9)'; g.lineWidth = Math.max(1, 4 * k); g.stroke();
         }
       }
     }
@@ -215,7 +220,7 @@ export default {
         let warn = null;
         for (const o of list) {
           if (!m) break;
-          const T = m.base.torso, k = kOf(o), a = o.t >= 0 ? Math.min(1, 0.35 + k) : Math.max(0, 1 - (-o.t) / 0.4);
+          const T = m.base.torso, k = kOf(o), a = o.t >= 0 ? Math.min(1, 0.7 + k) : Math.max(0, 1 - (-o.t) / 0.4);
           const hipX = m.fx(m.f.hipX);
           let tx, ty;
           if (o.type === 'log') { tx = V.x; ty = m.base.hipY + 1.62 * T; }

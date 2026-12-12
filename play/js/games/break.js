@@ -146,8 +146,11 @@ export default {
       g.save();
       g.translate(X, Y + bob); g.scale(0.5 + 0.5 * pop, 0.5 + 0.5 * pop);
 
-      g.beginPath(); g.arc(0, 0, HIT_R * k * 0.78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * life);
-      g.strokeStyle = life < 0.3 ? C.miss : 'rgba(94,234,212,.55)'; g.lineWidth = 4; g.stroke();
+      const R = HIT_R * k * 0.86;
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(5,13,24,.72)'; g.lineWidth = 20 * k; g.stroke();
+      g.beginPath(); g.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, life));
+      g.strokeStyle = life < 0.3 ? C.miss : C.lit; g.lineWidth = 14 * k; g.stroke();
       drawMat(g, tg.mat, w, h, tg.age + tg.ph);
       g.restore();
     }

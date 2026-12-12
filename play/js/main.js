@@ -19,7 +19,7 @@ const ALL_GAMES = [Break, SpeedKick, Fight, Wall, Race, Dodge, JumpRace, Escape]
 
 const GAMES = GAME_IDS ? GAME_IDS.map(id => ALL_GAMES.find(G => G.id === id)).filter(Boolean) : ALL_GAMES;
 const ANIMALS = ['호랑이', '토끼', '곰', '용', '여우', '펭귄', '사자', '고래', '부엉이', '치타'];
-const VERSION = '0.1.5';
+const VERSION = '0.1.6';
 const RESULT_S = 5;
 const SPIN_S = 2.6;
 
@@ -45,6 +45,7 @@ addEventListener('resize', resize); resize();
 
 const tracker = new Tracker();
 let cam = null, sim = null;
+const perf = { frame: 16, ai: 0 };
 const app = {
   state: 'boot', t: 0, st: 0, game: null, gi: -1, slots: [], result: null,
   hover: { i: -1, t: 0 }, lock: false, presentT: 0, absentT: 0, active: 0, help: false, mouse: null, fps: 60, spinT: 0
@@ -538,11 +539,13 @@ function drawZone() {
     tag(g, label, o.hx - w / 2, Math.max(8, hy - 24), o.ok ? C.lime : C.muted, { size: 15 });
     o.ok ? nOk++ : nNo++;
   }
-  glass(g, 20, 20, 660, 150, 14, 'rgba(5,13,24,.92)');
+  glass(g, 20, 20, 660, 182, 14, 'rgba(5,13,24,.92)');
   eb(g, 'ZONE CHECK', 40, 52);
   txt(g, `플레이어 ${nOk}명 · 제외 ${nNo}명` + (tracker.locked ? ` · 판 진행 중(${tracker.locked.length}인 고정)` : ''), 40, 86, { size: 22 });
   txt(g, `발 기준선 ${ZONE.footLine || '끔'} (↑↓) · 최소 몸통 ${ZONE.minTorso} ([ ]) · 밝기 ${ZONE.bright.toFixed(1)} (- =) · 0 처음값`, 40, 118, { size: 16, w: 700, color: C.muted });
   txt(g, 'C 키로 닫기 · 값은 이 PC 에 저장됩니다', 40, 146, { size: 15, w: 700, color: C.muted });
+  const fps = 1000 / perf.frame;
+  txt(g, `속도 1초 ${fps.toFixed(0)}장면 · 몸 인식 ${perf.ai.toFixed(0)}ms` + (fps < 12 ? ' · 느림' : ''), 40, 180, { size: 20, w: 800, color: fps < 12 ? C.miss : C.lime });
 }
 
 addEventListener('keydown', e => {
@@ -608,13 +611,21 @@ const boot = document.getElementById('boot'), bootMsg = document.getElementById(
 function run() {
   let last = performance.now();
   const frame = now => {
-    const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now; app.t = t;
+
+    const t = now / 1000, real = (now - last) / 1000, dt = Math.min(1, real); last = now; app.t = t;
     let persons = null;
-    if (sim) persons = sim.frame(t, dt); else if (cam) persons = cam.detect(now);
-    if (persons) tracker.feed(persons, t); else tracker.tick(t);
-    update(dt, t);
+    const d0 = performance.now();
+    if (sim) persons = sim.frame(t, Math.min(0.05, dt)); else if (cam) persons = cam.detect(now);
+    if (persons) { tracker.feed(persons, t); perf.ai += (performance.now() - d0 - perf.ai) * 0.1; }
+    else tracker.tick(t);
+    if (real > 0 && real < 1) perf.frame += (real * 1000 - perf.frame) * 0.1;
+    const n = Math.max(1, Math.ceil(dt / 0.05 - 1e-6)), step = dt / n;
+    for (let i = 1; i <= n; i++) {
+      app.t = t - (n - i) * step;
+      update(step, app.t);
+      tracker.clearEvents();
+    }
     draw(t);
-    tracker.clearEvents();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
