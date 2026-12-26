@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>더 큰 무대로, 노디온 | 나른랩스의 새 이름</title>
+<meta name="description" content="나른랩스가 노디온으로 새롭게 출발합니다. nodion.kr 에서 만나요.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="더 큰 무대로, 노디온이 시작됩니다">
+<meta property="og:description" content="나른랩스의 새 이름, 노디온. nodion.kr 에서 만나요.">
+<meta name="theme-color" content="#030A1F">
+<style>
+*{box-sizing:border-box}
+html{background:#030A1F;color:#fff;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;position:relative;overflow-x:hidden;word-break:keep-all}
+.stage{position:absolute;inset:0 0 auto;height:min(86vh,900px);background:url(/moved-img/stage.webp) center 62%/cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);animation:drift 16s ease-in-out infinite alternate}
+.stage:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 40%,rgba(3,10,31,.50),transparent)}
+main{position:relative;flex:1;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 40px 0}
+.top svg{height:28px;width:auto;display:block}
+.top span{font-size:15px;color:#B9C6E6}
+.copy{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 24px 14px}
+h1{margin:0;font-size:clamp(52px,min(5.9vw,9vh),92px);line-height:1.14;letter-spacing:-.035em;font-weight:900;text-shadow:0 4px 40px rgba(3,10,31,.7)}
+h1 b{font-weight:900;color:#62E6FF}
+.sub{margin:16px 0 0;font-size:clamp(16.5px,1.55vw,22px);line-height:1.65;color:#DCE5FA;text-shadow:0 1px 14px rgba(3,10,31,.9)}
+.sub strong{color:#fff}
+.go{display:inline-flex;align-items:center;gap:18px;margin-top:22px;padding:17px 34px;border-radius:14px;background:#fff;color:#071C49;font-size:20px;font-weight:900;text-decoration:none;box-shadow:0 12px 50px rgba(70,190,255,.38);transition:transform .15s}
+.go:hover{transform:translateY(-2px)}
+.go i{font-style:normal;font-weight:700;font-size:17px;color:#2A4A8C;padding-left:18px;border-left:1px solid #C5D0E8}
+.go:focus-visible,button:focus-visible,.help a:focus-visible{outline:3px solid #FFD21F;outline-offset:4px}
+.auto{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:4px;font-size:15px;color:#C5D1EC;text-shadow:0 1px 10px #030A1F}
+.auto button{min-height:44px;padding:0 10px;border:0;background:none;color:#fff;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.copy{position:relative;z-index:1}
+.scene{position:relative;margin-top:-52px;pointer-events:none}
+.scene>img{display:block;width:100%;height:auto;-webkit-mask:linear-gradient(transparent,#000 9%,#000 74%,transparent 99%);mask:linear-gradient(transparent,#000 9%,#000 74%,transparent 99%)}
+.names{position:relative;height:44px;margin-top:-26px}
+.names div{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:clamp(16px,1.6vw,25px);font-weight:900;font-style:italic;line-height:1;white-space:nowrap;text-shadow:0 2px 12px #030A1F}
+.names div:after{content:"";display:block;width:56px;height:4px;border-radius:2px;margin:8px auto 0;background:var(--c)}
+.names small,.cards small{font-size:12.5px;font-style:normal;font-weight:700;color:#C5D1EC;margin-left:6px}
+.cards{display:none}
+.once{display:flex;justify-content:center;gap:14px 40px;padding:10px 40px 0;font-size:15.5px;line-height:1.5;color:#DCE5FA}
+.once h2{margin:0;font-size:15.5px;color:#fff;white-space:nowrap}
+.once ul{display:contents;list-style:none}
+.once li b{color:#fff}
+.help{margin:0;padding:8px 24px 14px;text-align:center;font-size:13.5px;color:#A3B2D4}
+.help a{color:#fff;white-space:nowrap}.ai{margin-left:14px}
+[hidden]{display:none!important}
+.copy>*{animation:rise .9s cubic-bezier(.2,.8,.2,1) backwards}
+.copy>:nth-child(2){animation-delay:.12s}.copy>:nth-child(3){animation-delay:.22s}.copy>:nth-child(4){animation-delay:.3s}
+@keyframes rise{from{transform:translateY(26px)}}
+@keyframes drift{to{background-position:58% 62%}}
+@media(max-width:760px){
+ .top{padding:20px 20px 0}.top svg{height:24px}.top span{font-size:13.5px}
+ .copy{flex:none;padding:44px 20px 24px}h1{font-size:clamp(30px,10vw,60px)}
+ .stage{height:620px}.br{display:none}
+ .go{flex-direction:column;gap:3px;width:100%;padding:15px}.go i{border:0;padding:0;font-size:16px}
+ .scene,.names{display:none}
+ .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 14px}
+ .cards h2{grid-column:1/-1;margin:8px 0 0;font-size:15px;font-style:italic;letter-spacing:.02em}
+ .cards figure{position:relative;margin:0;border-radius:12px;overflow:hidden;border-bottom:4px solid var(--c)}
+ .cards img{display:block;width:100%;aspect-ratio:.72;object-fit:cover}
+ .cards figcaption{position:absolute;inset:auto 0 0;padding:26px 4px 8px;text-align:center;font-size:15px;font-weight:900;font-style:italic;line-height:1.15;background:linear-gradient(transparent,rgba(3,10,31,.9))}
+ .cards small{display:block;margin:2px 0 0;font-size:12px}
+ .once{display:block;padding:24px 20px 0}.once h2{margin-bottom:8px;font-size:17px}.once ul{display:block;margin:0;padding:0}.once li{padding:9px 0;border-top:1px solid #20305A}
+ .help{padding:18px 20px 26px;line-height:1.7}.ai{display:block;margin:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><div class="stage" aria-hidden="true"></div><main>
+  <div class="top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 517 111" role="img" aria-label="NODION"><path fill="#FFFFFF" fill-rule="nonzero" d="M18 93L49 93L67 61L52 34ZM55 21L82 21L130 93L100 93ZM132 18L161 18L143 56L118 56Z"/><path fill="#FFFFFF" fill-rule="nonzero" stroke="#FFFFFF" stroke-width="1.51" stroke-linejoin="round" d="M183 85.21L200.09 25.62L213.83 25.62L222.9 71.35L221.63 72.37L235.03 25.62L245.78 25.62L228.69 85.21L214.87 85.21L205.68 40.18L206.95 39.15L193.75 85.21ZM262.81 85.87C258.44 85.87 254.88 84.96 252.13 83.14C249.39 81.32 247.59 78.76 246.73 75.45C245.87 72.14 246.08 68.29 247.34 63.88L252.18 46.98C253.45 42.55 255.46 38.69 258.21 35.4C260.96 32.1 264.23 29.55 268.02 27.73C271.81 25.91 275.89 25 280.27 25C284.64 25 288.2 25.91 290.95 27.73C293.7 29.55 295.5 32.1 296.36 35.4C297.22 38.69 297.01 42.55 295.74 46.98L290.9 63.88C289.64 68.29 287.63 72.14 284.87 75.45C282.12 78.76 278.85 81.32 275.06 83.14C271.27 84.96 267.19 85.87 262.81 85.87ZM266.04 74.63C269.1 74.63 271.83 73.68 274.22 71.78C276.61 69.88 278.26 67.34 279.17 64.17L284.18 46.7C285.09 43.53 284.9 40.99 283.61 39.09C282.32 37.19 280.14 36.24 277.05 36.24C273.98 36.24 271.26 37.19 268.87 39.09C266.48 40.99 264.83 43.53 263.92 46.7L258.91 64.17C258 67.34 258.19 69.88 259.49 71.78C260.79 73.68 262.97 74.63 266.04 74.63ZM304.19 85.25L307.3 74.42L321.61 74.42C325.3 74.42 328.42 73.53 330.95 71.74C333.49 69.95 335.22 67.44 336.15 64.21L341.18 46.66C342.11 43.4 341.82 40.89 340.31 39.11C338.8 37.33 336.19 36.44 332.5 36.44L318.19 36.44L321.29 25.62L335.36 25.62C342.85 25.62 348.11 27.48 351.13 31.21C354.14 34.95 354.68 40.2 352.74 46.98L347.89 63.88C346.68 68.12 344.73 71.85 342.06 75.06C339.39 78.27 336.05 80.77 332.05 82.57C328.05 84.36 323.44 85.25 318.22 85.25ZM298.53 85.25L315.63 25.62L326.87 25.62L309.77 85.25ZM383.45 25.62L366.35 85.25L354.71 85.25L371.81 25.62ZM400.49 85.87C396.11 85.87 392.55 84.96 389.81 83.14C387.06 81.32 385.26 78.76 384.4 75.45C383.55 72.14 383.75 68.29 385.01 63.88L389.86 46.98C391.13 42.55 393.14 38.69 395.89 35.4C398.64 32.1 401.91 29.55 405.7 27.73C409.49 25.91 413.57 25 417.94 25C422.32 25 425.88 25.91 428.62 27.73C431.37 29.55 433.17 32.1 434.03 35.4C434.89 38.69 434.69 42.55 433.42 46.98L428.57 63.88C427.31 68.29 425.3 72.14 422.55 75.45C419.79 78.76 416.52 81.32 412.73 83.14C408.95 84.96 404.86 85.87 400.49 85.87ZM403.71 74.63C406.77 74.63 409.5 73.68 411.89 71.78C414.28 69.88 415.93 67.34 416.84 64.17L421.85 46.7C422.76 43.53 422.57 40.99 421.29 39.09C420 37.19 417.81 36.24 414.72 36.24C411.66 36.24 408.93 37.19 406.54 39.09C404.15 40.99 402.5 43.53 401.59 46.7L396.58 64.17C395.67 67.34 395.87 69.88 397.17 71.78C398.47 73.68 400.65 74.63 403.71 74.63ZM436.22 85.21L453.31 25.62L467.05 25.62L476.12 71.35L474.85 72.37L488.25 25.62L499 25.62L481.91 85.21L468.09 85.21L458.89 40.18L460.17 39.15L446.96 85.21Z"/></svg><span>나른랩스의 새 이름</span></div>
+  <div class="copy">
+    <h1>더 큰 무대로,<br><b>노디온</b>이 시작됩니다</h1>
+    <p class="sub">태권도장에서 시작한 나른랩스의 AI가 <strong>스포츠</strong>와 <strong>플레이</strong>로 넓어집니다.<br class="br"> 새 이름, 새 무대에서 만나요.</p>
+    <a class="go" id="go" href="https://nodion.kr/">노디온으로 입장하기 <i id="addr">nodion.kr</i></a>
+    <div class="auto" id="auto" hidden><span id="left"></span><button type="button" id="stop">멈추기</button></div>
+  </div>
+  <div class="scene"><img src="/moved-img/scene.webp" width="2400" height="644" alt="발차기, 줄넘기, 품새, 달리기 놀이, 아이 체조, 어르신 체조를 하는 여섯 사람 위에 AI 관절선이 그려진 모습"></div>
+  <div class="names"><div style="left:11.2%;--c:#FF2E3E">KICK</div><div style="left:27.8%;--c:#19E3CF">JUMP</div><div style="left:45.2%;--c:#FFD21F">POOMSAE</div><div style="left:60.8%;--c:#FF7A1A">FUN</div><div style="left:75.8%;--c:#A45BFF">KIDS<small>준비 중</small></div><div style="left:91.4%;--c:#2FA8FF">SILVER<small>준비 중</small></div></div>
+  <div class="cards"><h2>NODION SPORTS</h2><figure style="--c:#FF2E3E"><img src="/moved-img/kick.webp" alt=""><figcaption>KICK</figcaption></figure><figure style="--c:#19E3CF"><img src="/moved-img/jump.webp" alt=""><figcaption>JUMP</figcaption></figure><figure style="--c:#FFD21F"><img src="/moved-img/poomsae.webp" alt=""><figcaption>POOMSAE</figcaption></figure><h2>NODION PLAY</h2><figure style="--c:#FF7A1A"><img src="/moved-img/fun.webp" alt=""><figcaption>FUN</figcaption></figure><figure style="--c:#A45BFF"><img src="/moved-img/kids.webp" alt=""><figcaption>KIDS<small>준비 중</small></figcaption></figure><figure style="--c:#2FA8FF"><img src="/moved-img/silver.webp" alt=""><figcaption>SILVER<small>준비 중</small></figcaption></figure></div>
+  <section class="once" id="once" hidden>
+    <h2>쓰시던 그대로 이어집니다</h2>
+    <ul><li id="lic" hidden><b>라이선스</b>는 자동으로 옮겨집니다</li><li><b>카메라</b>는 처음 한 번 ‘허용’</li><li><b>바로가기</b>는 새로 만들어 주세요</li></ul>
+  </section>
+  <p class="help">문의: 카카오톡 채널 ‘나른랩스’ · <a href="tel:01076573579">010-7657-3579</a> <span class="ai">화면 속 인물은 AI로 만든 이미지입니다.</span></p>
+</main>
+<script>
+(function(){
+  var NEW='https://nodion.kr', SEC=15;
+  if(location.protocol==='http:' && /(^|\.)naruunlabs\.kr$/.test(location.hostname)){ location.replace('https:'+location.href.slice(5)); return; }
+  var path=location.pathname.replace(/index\.html$/,'').replace(/\.html$/,'').replace(/\/+$/,'')||'/';
+  var MAP={'/kickmaster':'/sportskick','/jumpmaster':'/sportsjump','/poomsaemaster':'/sportspoomsae','/aikickmaster':'/sportskick-pro','/aijumpmaster':'/sportsjump-pro','/aipoomsaemaster':'/sportspoomsae-pro','/play':'/playfun-pro/','/playfun':'/playfun-pro/','/playkids':'/playkids-pro/','/playsilver':'/playsilver-pro/'};
+  var to=Object.prototype.hasOwnProperty.call(MAP,path)?MAP[path]:path, app=/-pro\/?$/.test(to);
+  if(!/^\/(?!\/)[A-Za-z0-9\/._~%-]*$/.test(to)) to='/';
+  document.getElementById('addr').textContent='nodion.kr'+(to==='/'?'':to.replace(/\/$/,''));
+  var P=[{a:'akm_license_v1',d:'akm_device_id',r:/^(akm_|tkd_difficulty$)/},{a:'jmp_license_v1',d:'jmp_device_id',r:/^(jmp_|jm_)/},
+    {a:'psm_lab_auth_v1',d:'psm_device_id',r:/^psm_/},{a:'npl_auth_v1',d:'npl_device_id',r:/^(npl_|naruunplay\.)/},{r:/^(nl_theme_off|naruunlabs_ga_optout)$/}];
+  var SKIP=/(diag|_lab_log|_lab_rec|rounds|cloud_done|usage|block_msg|auth_gen|naruunplay\.best)/;
+  function collect(){
+    var v={}, size=0, lic=false;
+    function add(k){ var s=localStorage.getItem(k); if(typeof s!=='string'||k in v||s.length>8000||size+s.length>60000) return; v[k]=s; size+=s.length; }
+    try{
+      P.forEach(function(p){ if(p.a && localStorage.getItem(p.a)){ lic=true; add(p.a); add(p.d); } });
+      for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(SKIP.test(k)) continue;
+        if(P.some(function(p){ return p.r.test(k) && k!==p.d; })) add(k); }
+    }catch(e){}
+    return {v:v,lic:lic,n:Object.keys(v).length};
+  }
+  function url(){
+    var t=to+location.search+location.hash, c=collect();
+    if(!c.n) return NEW+t;
+    var u=new TextEncoder().encode(JSON.stringify({to:t,v:c.v})), b=''; for(var i=0;i<u.length;i++) b+=String.fromCharCode(u[i]);
+    return NEW+'/move#'+btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  var first=collect(), go=document.getElementById('go');
+  go.href=NEW+to+location.search+location.hash;
+  go.addEventListener('click',function(e){ if(e.ctrlKey||e.metaKey||e.shiftKey||e.button) return; e.preventDefault(); clearInterval(timer); location.href=url(); });
+  if(app||first.lic) document.getElementById('once').hidden=false;
+  if(first.lic) document.getElementById('lic').hidden=false;
+  var left=SEC, el=document.getElementById('left'), box=document.getElementById('auto');
+  function show(){ el.textContent=left+'초 뒤 자동으로 이동합니다.'; }
+  box.hidden=false; show();
+  var timer=setInterval(function(){ left--; if(left<=0){ clearInterval(timer); location.href=url(); } else show(); },1000);
+  document.getElementById('stop').addEventListener('click',function(){ clearInterval(timer); box.hidden=true; });
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function(a){ a.forEach(function(r){ r.unregister(); }); }).catch(function(){});
+    if(window.caches) caches.keys().then(function(a){ a.forEach(function(k){ caches.delete(k); }); }).catch(function(){}); }catch(e){}
+})();
+</script></body></html>
